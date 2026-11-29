@@ -196,9 +196,9 @@ function buildFallbackRoutine({ currentHairState, selectedStylingMethod, weather
 
   const skinRoutine = faceSelected ? [
     { step: 'AM & PM Step 1: Gentle Barrier-Safe Cleanse', detail: 'Cleanse for 30–45 seconds with a non-stripping facial cleanser and lukewarm water; pat dry gently.', productUsed: findOwned('skin', /face cleanser|cleanser/i), essential: true },
-    { step: 'Step 2: Targeted Treatment Serum', detail: hasPigment ? 'Apply a melanin-safe brightening serum (vitamin C in AM or azelaic acid / retinoid in PM) to address dark marks without irritation.' : hasAcne ? 'PM: apply one acne-targeted active on dry skin; do not stack multiple exfoliating acids in the same night.' : 'Press a hydrating barrier serum onto damp skin before moisturizing.', productUsed: findOwned('skin', /face treatment|serum/i), essential: false },
-    { step: 'AM & PM Step 3: Ceramide Barrier Moisturizer', detail: 'Apply facial moisturizer while skin is slightly damp to lock in hydration and support the lipid barrier.', productUsed: findOwned('skin', /face moisturizer|moisturizer/i), essential: true },
-    { step: 'AM Step 4: Broad-Spectrum SPF 30+', detail: 'Finish every morning routine with broad-spectrum SPF 30+ to protect the barrier and prevent UV darkening of marks.', productUsed: findOwned('skin', /sunscreen|spf/i), essential: true }
+    { step: 'AM Step 2: Barrier Moisturizer (Distinct from SPF)', detail: 'Apply facial moisturizer while skin is slightly damp to lock in hydration and support the lipid barrier before sunscreen.', productUsed: findOwned('skin', /face moisturizer|moisturizer/i), essential: true },
+    { step: 'AM Step 3: Broad-Spectrum SPF 30+', detail: 'Finish every morning routine with broad-spectrum SPF 30+ as a separate step to protect the barrier and prevent UV darkening of marks.', productUsed: findOwned('skin', /sunscreen|spf/i), essential: true },
+    { step: 'PM Step 4: Targeted Treatment & Recovery', detail: hasPigment ? 'PM: apply one melanin-safe brightening active (azelaic acid, alpha arbutin, or gentle retinoid) without stacking multiple harsh acids, then moisturize.' : hasAcne ? 'PM: apply one acne-targeted active on dry skin, then moisturize; alternate nights if dryness occurs.' : 'PM: press a hydrating barrier serum onto damp skin before moisturizing.', productUsed: findOwned('skin', /face treatment|serum/i), essential: false }
   ] : [];
 
   const bodyText = [...bodyConcerns, ...(profile.bodyCleansePref || []), ...(profile.bodyMoisturePref || [])].join(', ').toLowerCase();
@@ -209,6 +209,7 @@ function buildFallbackRoutine({ currentHairState, selectedStylingMethod, weather
   ] : [];
 
   return {
+    _isFallback: true,
     climateImpact: `Conditions (${wStr}) are context only; product steps are based on your selected concerns.`,
     rootCauseInsights: (activeTriggers || []).slice(0, 3).map(t => ({ cause: t, fix: 'Use domain-matched products in thin-to-thick order without mixing clashing actives.' })),
     hairAssessment: hairSelected ? `${currentHairState}: routine matched strictly to your hair/scalp profile and hair stash.` : '',
@@ -276,7 +277,7 @@ function buildFallbackShopRecs({ shoppingPrefs, profile, activeTriggers, checkIn
       };
     });
 
-  return { recommendations: matches };
+  return { recommendations: matches, isFallback: true };
 }
 
 export default async function handler(req, res) {
@@ -318,8 +319,8 @@ export default async function handler(req, res) {
     if (mode === 'product_photo') {
       if (!imageBase64) return res.status(400).json({ error: 'No product photo provided.' });
 
-      const visionPrompt = `Read product label and return compact JSON (no newlines in strings). If the label is a perfume, eau de parfum, eau de toilette, cologne, body mist, or fragrance oil, set domain="body" and category="Perfume / Scents". Do not classify a fragrance as hair or skincare:
-{"name":"Brand & Name","brand":"Brand","domain":"hair|skin|body","category":"Bond Repair|Clarifying / Chelating Shampoo|Conditioner|Deep Conditioner|Edge Control / Wax|Hair Dye|Hair Gel|Hair Oil / Sealant|Hair Relaxer|Heat Protectant|Leave-In / Mist|Moisturizer|Oil Sheen|Protein Treatment|Setting Mousse / Foam / Lotion|Shampoo|Wig / Braid Scalp & Edge Care|Face Cleanser|Face Moisturizer|Face Treatment|Sunscreen|Body Butter|Body Lotion / Cream|Body Oil|Body Powder / Dusting Powder|Body Scrub / Exfoliant|Body Wash / Bar Soap|Deodorant|Perfume / Scents|Other","keyIngredients":["ing1","ing2"],"safetyNote":"short note"}`;
+      const visionPrompt = `Read the personal-care product label carefully and return compact single-line JSON (no newlines in strings). STRICT CLASSIFICATION RULES: Only set domain="hair", "skin" (face only), or "body" when the label clearly states its use area with confidence >= 0.70. If the product's use area is unclear, ambiguous, or unreadable, set domain="unclassified", category="Unclassified / Needs Review", and confidence < 0.60—NEVER guess or default to "hair". If the label is a perfume, eau de parfum, eau de toilette, cologne, body mist, or fragrance oil, set domain="body" and category="Perfume / Scents". Record the full ingredient list in fullIngredients ONLY if legible on the label; otherwise return fullIngredients: [] and state in safetyNote that ingredients could not be read from the photo:
+{"name":"Brand & Name","brand":"Brand","domain":"hair|skin|body|unclassified","confidence":0.9,"category":"Bond Repair|Clarifying / Chelating Shampoo|Conditioner|Deep Conditioner|Edge Control / Wax|Hair Dye|Hair Gel|Hair Oil / Sealant|Hair Relaxer|Heat Protectant|Leave-In / Mist|Moisturizer|Oil Sheen|Protein Treatment|Setting Mousse / Foam / Lotion|Shampoo|Wig / Braid Scalp & Edge Care|Face Cleanser|Face Moisturizer|Face Treatment|Sunscreen|Body Butter|Body Lotion / Cream|Body Oil|Body Powder / Dusting Powder|Body Scrub / Exfoliant|Body Wash / Bar Soap|Deodorant|Perfume / Scents|Unclassified / Needs Review|Other","fullIngredients":["full legible ingredient list in order or empty array"],"keyIngredients":["active1","active2"],"safetyNote":"concise chemistry/usage note"}`;
 
       const rawText = await callGroqChat(
         apiKey,

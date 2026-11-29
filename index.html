@@ -3,13 +3,14 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+ <meta name="mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-capable" content="yes" />
  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
  <meta name="apple-mobile-web-app-title" content="AuraCare" />
  <meta name="theme-color" content="#FAF8F5" />
  <link rel="manifest" href="/manifest.json" />
  <link rel="apple-touch-icon" href="/icon.svg" />
- <title>AuraCare v2.59.8 — Collection-Learned Scent Profile</title>
+ <title>AuraCare v2.60.0 — Collection-Learned Scent Profile</title>
  <script src="https://cdn.tailwindcss.com"></script>
  <style>
  :root {
@@ -141,9 +142,22 @@
  </section>
 
 <section id="tab-routines" class="hidden space-y-4">
- <div class="card p-3 flex items-center justify-between text-xs bg-[#FAF8F5]">
- <span class="font-semibold text-[#594E47]">Step-by-step routines from your check-in &amp; stash</span>
- <button type="button" onclick="switchTab('checkin')" class="font-bold text-[#A9772B] underline">← Back to Check-In</button>
+ <div class="card p-3 space-y-2.5 bg-[#FAF8F5]">
+   <div class="flex items-center justify-between text-xs">
+     <span class="font-semibold text-[#594E47]">Step-by-step routines from your check-in &amp; stash</span>
+     <button type="button" onclick="switchTab('checkin')" class="font-bold text-[#A9772B] underline">← Back to Check-In</button>
+   </div>
+   <div class="grid grid-cols-3 gap-1.5 text-xs font-semibold">
+     <button type="button" onclick="setRoutineSubTab('hair')" id="rtab-hair" class="py-2 px-2 rounded-xl bg-[#231F1D] text-white flex items-center justify-center gap-1">
+       <span>💇🏾‍♀️</span><span>Hair</span>
+     </button>
+     <button type="button" onclick="setRoutineSubTab('skin')" id="rtab-skin" class="py-2 px-2 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] flex items-center justify-center gap-1">
+       <span>✨</span><span>Face / Skin</span>
+     </button>
+     <button type="button" onclick="setRoutineSubTab('body')" id="rtab-body" class="py-2 px-2 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] flex items-center justify-center gap-1">
+       <span>🧴</span><span>Body</span>
+     </button>
+   </div>
  </div>
  <div id="aiResultContainer" class="space-y-4"></div>
  </section>
@@ -170,6 +184,7 @@
  <option value="hair">Hair &amp; Styling</option>
  <option value="skin">Face Skin Care</option>
  <option value="body">Body Care</option>
+ <option value="unclassified">Unclassified / Not Sure</option>
  </select>
  <select id="manCategory" class="text-xs border border-[#DDD4C8] rounded-lg p-2 bg-white">
  <option value="Bond Repair">Hair — Bond Repair</option>
@@ -216,6 +231,7 @@
  <button type="button" onclick="filterStash('hair')" id="f-hair" class="px-2.5 py-1 rounded-full bg-white border border-[#DDD4C8]">Hair</button>
  <button type="button" onclick="filterStash('skin')" id="f-skin" class="px-2.5 py-1 rounded-full bg-white border border-[#DDD4C8]">Face</button>
  <button type="button" onclick="filterStash('body')" id="f-body" class="px-2.5 py-1 rounded-full bg-white border border-[#DDD4C8]">Body</button>
+ <button type="button" onclick="filterStash('unclassified')" id="f-unclassified" class="px-2.5 py-1 rounded-full bg-white border border-[#DDD4C8]">Unclassified</button>
  </div>
  </div>
  <div id="stashList" class="space-y-2"></div>
@@ -565,6 +581,7 @@
  "Face Cleanser", "Face Moisturizer", "Face Treatment", "Sunscreen",
  // Body (A-Z)
  "Body Butter", "Body Lotion / Cream", "Body Oil", "Body Powder / Dusting Powder", "Body Scrub / Exfoliant", "Body Wash / Bar Soap", "Deodorant", "Perfume / Scents",
+ "Unclassified / Needs Review",
  "Other"
  ];
 
@@ -572,6 +589,7 @@
  return {
  lowEnergyMode: false,
  currentStep: 1,
+ activeRoutineSubTab: "hair",
  currentHairState: "Relaxed Hair (Out / Styled)",
  selectedStylingMethod: "None / Air Dry / Protective Set",
  profile: {
@@ -756,6 +774,7 @@
  }
  }
  });
+ if (typeof window !== "undefined" && window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
  }
 
  function toggleEnergyMode() {
@@ -899,6 +918,10 @@
  }
  document.getElementById("stepNumLabel").textContent = step;
  document.getElementById("builderProgressBar").style.width = `${step * 20}%`;
+ const builderTop = document.getElementById("profile-subview-builder");
+ if (builderTop && builderTop.scrollIntoView && !builderTop.classList.contains("hidden")) {
+   builderTop.scrollIntoView({ behavior: "smooth", block: "nearest" });
+ }
  }
 
  function syncInputsFromState() {
@@ -1243,7 +1266,9 @@
  category: String(i.category || "").slice(0, 60),
  domain: String(i.domain || "").slice(0, 12),
  brand: String(i.brand || "").slice(0, 60),
- notes: String(i.notes || "").slice(0, 180),
+ fullIngredients: String(i.fullIngredients || "").slice(0, 400),
+ ingredientsVerified: Boolean(i.ingredientsVerified),
+ notes: String(i.notes || "").slice(0, 220),
  entryMethods: Array.isArray(i.entryMethods) ? i.entryMethods : (i.entryMethod ? [i.entryMethod] : [])
  }));
  }
@@ -1557,7 +1582,7 @@
       const out = source.filter(Boolean).slice();
       const inv = Array.isArray(state.inventory) ? state.inventory : [];
       BRAND_SYSTEM_SETS.forEach(sys => {
-        const triggered = out.some(rec => sys.steps.some(step => step.regex.test(String(rec.name || ""))));
+        const triggered = out.some(rec => (!rec.domain || rec.domain === sys.domain) && sys.steps.some(step => step.regex.test(String(rec.name || ""))));
         if (!triggered) return;
         const matches = sys.steps.map(step => ({ step, owned: inv.find(item => item.domain === sys.domain && step.regex.test(String(item.name || ""))) || null }));
         const missing = matches.filter(x => !x.owned);
@@ -2041,6 +2066,7 @@
 
       return {
         ...plan,
+        _isFallback: true,
         climateImpact: state.profile.city
           ? `Using ${state.profile.city} conditions (${state.weather?.tempF ?? "--"}°F, ${state.weather?.humidity ?? "--"}% humidity, AQI ${state.weather?.aqi ?? "--"}) alongside your selected concerns and stash.`
           : plan.climateImpact,
@@ -2048,6 +2074,94 @@
         skinRoutine,
         bodyRoutine,
         missingProducts: additions
+      };
+    }
+
+    function setRoutineSubTab(sub) {
+      const valid = ["hair", "skin", "body"].includes(sub) ? sub : "hair";
+      state.activeRoutineSubTab = valid;
+      saveState();
+      ["hair", "skin", "body"].forEach(k => {
+        const btn = document.getElementById(`rtab-${k}`);
+        if (!btn) return;
+        btn.className = k === valid
+          ? "py-2 px-2 rounded-xl bg-[#231F1D] text-white flex items-center justify-center gap-1"
+          : "py-2 px-2 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] flex items-center justify-center gap-1";
+      });
+      renderAIRoutine(state.lastAIRoutine || buildLocalCheckinFallback());
+    }
+
+    function evaluateIngredientCompatibility(domain, steps, inventory) {
+      const inv = Array.isArray(inventory) ? inventory : [];
+      const assignedItems = [];
+      (steps || []).forEach(s => {
+        const prodText = String(s && s.productUsed || "");
+        if (!prodText || /not in your stash/i.test(prodText)) return;
+        inv.forEach(item => {
+          if (item && item.name && item.domain === domain && prodText.toLowerCase().includes(String(item.name).toLowerCase())) {
+            if (!assignedItems.some(x => x.id === item.id)) assignedItems.push(item);
+          }
+        });
+      });
+
+      const warnings = [];
+      const verifiedCount = assignedItems.filter(x => x.ingredientsVerified || (x.fullIngredients && x.fullIngredients.trim())).length;
+      const unverifiedItems = assignedItems.filter(x => !(x.ingredientsVerified || (x.fullIngredients && x.fullIngredients.trim())));
+
+      const combinedCorpus = assignedItems.map(x => `${x.name} ${x.category} ${x.fullIngredients || ""} ${x.notes || ""}`).join(" | ").toLowerCase();
+
+      if (domain === "skin") {
+        const hasRetinoid = /tretinoin|retinol|retin-a|adapalene|tazarotene|retinal/.test(combinedCorpus);
+        const hasExfoliatingAcid = /glycolic|lactic|salicylic|mandelic|\baha\b|\bbha\b|azelaic/.test(combinedCorpus);
+        const hasBenzoyl = /benzoyl peroxide/.test(combinedCorpus);
+        const hasVitC = /ascorbic acid|vitamin c/.test(combinedCorpus);
+        if (hasRetinoid && hasExfoliatingAcid) {
+          warnings.push("Active conflict check: Retinoid and exfoliating acids (AHA/BHA) detected—use them on alternating nights rather than layering in the same PM session to prevent barrier irritation and post-inflammatory hyperpigmentation.");
+        }
+        if (hasRetinoid && hasBenzoyl) {
+          warnings.push("Active conflict check: Retinoid and benzoyl peroxide detected—separate AM/PM or alternating nights so they do not over-dry or deactivate each other.");
+        }
+        if (hasVitC && hasExfoliatingAcid) {
+          warnings.push("Layering note: Keep Vitamin C in your AM routine (under SPF 30+) and exfoliating acids in your PM routine to minimize stinging on melanin-rich skin.");
+        }
+      } else if (domain === "hair") {
+        const hasProtein = /hydrolyzed|keratin|protein|amino acid|aphogee/.test(combinedCorpus);
+        const hasChelator = /edta|chelating|clarifying/.test(combinedCorpus);
+        const hasRelaxerOrBleach = /relaxer|hydroxide|bleach|lightener/.test(combinedCorpus);
+        if (hasRelaxerOrBleach) {
+          warnings.push("Chemical service alert: Never overlap relaxer and bleach/lightener; separate chemical services and neutralize to pH 4.5–5.5 before conditioning.");
+        }
+        if (hasProtein && hasChelator) {
+          warnings.push("Sequence note: Use chelating/clarifying cleanser first to remove mineral film, then follow with protein/bond repair and a rich moisturizing conditioner so strands stay pliable.");
+        }
+      } else if (domain === "body") {
+        const hasBodyAcid = /lactic|glycolic|salicylic|amlactin|scrub|exfoliant/.test(combinedCorpus);
+        if (hasBodyAcid) {
+          warnings.push("Body active note: Apply exfoliating acids/scrubs only on intact skin (never freshly shaved or broken skin) and follow with bland moisturizer.");
+        }
+      }
+
+      if (assignedItems.length === 0) {
+        return {
+          status: "no-stash-assigned",
+          summary: "No owned Stash products are assigned to this routine yet. Compatibility is shown for recommended step roles; verify full ingredient labels before combining new products.",
+          warnings
+        };
+      }
+
+      if (unverifiedItems.length > 0) {
+        const names = unverifiedItems.map(x => x.name).join(", ");
+        return {
+          status: "unverified",
+          summary: `Ingredient compatibility is unverified for ${names} because full ingredient lists have not been scanned or verified yet. Scan the back label or run Lookup in My Stash before layering strong actives.`,
+          warnings
+        };
+      }
+
+      return {
+        status: "verified",
+        summary: `Verified ingredient lists checked across ${verifiedCount} assigned Stash product(s). ${warnings.length ? "See spacing guidance below." : "No direct active conflicts detected when used in the listed step order."}`,
+        warnings
       };
     }
 
@@ -2064,7 +2178,7 @@
       const faceSelected = faceConcerns.length > 0 || Boolean(p.faceType) || /skin|face|acne|break.?out|pimple|blemish|pigment|barrier|forehead|cheek|complexion|dark spot|dry patch|redness|dull/.test(triggerText);
       const bodySelected = bodyConcerns.length > 0 || (p.bodyCleansePref || []).length > 0 || (p.bodyMoisturePref || []).length > 0 || /body|chaf|friction|kp|ingrown|arms|legs|rough skin|body bump|ashy|elbow|knee|heel/.test(triggerText);
 
-      // Strict domain + category product matcher — never crosses domains (face never leaks into hair/body)
+      // Strict domain + category product matcher — never crosses domains and never assigns "unclassified" products
       const findDomainProduct = (domain, categoryRegex, excludeRegex = null) => {
         const domainItems = inv.filter(x => x && x.name && String(x.domain || '').toLowerCase() === domain);
         if (!domainItems.length) return null;
@@ -2081,7 +2195,7 @@
             return categoryRegex.test(full);
           });
         }
-        return hit ? hit.name : null;
+        return hit ? `${hit.name} (From Stash)` : null;
       };
 
       const step = (title, detail, product, essential = true) => ({
@@ -2165,6 +2279,7 @@
       }
 
       // --- FACE SKIN ROUTINE (strictly domain === 'skin') ---
+      // Distinct AM steps (Cleanse, Moisturize, Broad-Spectrum SPF 30+) + concern-specific PM treatment
       const skinRoutine = [];
       if (faceSelected) {
         const hasAcne = /acne|breakout|pore|shine|blemish/.test(skinText + ' ' + triggerText);
@@ -2181,78 +2296,102 @@
           true
         ));
 
-        if (hasAcne || hasPigment || hasDryBarrier) {
-          const faceTreatProd = findDomainProduct('skin', /face treatment|serum/i);
-          let treatDetail = 'Apply 2–3 drops of a targeted treatment serum onto clean, slightly damp skin before moisturizer.';
-          if (hasPigment && hasAcne) {
-            treatDetail = 'PM only: apply one targeted treatment (such as azelaic acid or niacinamide) to address both dark marks and breakouts without stacking multiple harsh acids in the same night.';
-          } else if (hasPigment) {
-            treatDetail = 'Apply a melanin-safe brightening serum (vitamin C in AM or azelaic acid / alpha arbutin / retinoid in PM) evenly to fade post-inflammatory dark marks.';
-          } else if (hasAcne) {
-            treatDetail = 'PM: apply a thin layer of acne treatment (salicylic acid, benzoyl peroxide, or adapalene/retinoid) on dry skin; alternate nights if dryness occurs.';
-          } else if (hasDryBarrier) {
-            treatDetail = 'Press a hydrating barrier serum (hyaluronic acid, panthenol, or centella) onto damp skin to relieve tightness and redness.';
-          }
-          skinRoutine.push(step(
-            'Step 2: Targeted Treatment Serum',
-            treatDetail,
-            faceTreatProd,
-            false
-          ));
-        }
-
         const faceMoistProd = findDomainProduct('skin', /face moisturizer|moisturizer/i);
         skinRoutine.push(step(
-          'AM & PM Step 3: Ceramide / Barrier Moisturizer',
+          'AM Step 2: Barrier Moisturizer (Distinct from SPF)',
           hasDryBarrier
-            ? 'Seal hydration immediately with a rich ceramide or barrier-repair moisturizer while skin is still slightly damp.'
-            : 'Smooth a lightweight, non-comedogenic facial moisturizer over face and neck to keep the lipid barrier balanced.',
+            ? 'Apply a rich ceramide or barrier-repair moisturizer onto slightly damp skin before sunscreen to lock in hydration.'
+            : 'Smooth a lightweight, non-comedogenic facial moisturizer over face and neck before applying sunscreen.',
           faceMoistProd,
           true
         ));
 
         const spfProd = findDomainProduct('skin', /sunscreen|spf/i);
         skinRoutine.push(step(
-          'AM Step 4: Broad-Spectrum SPF 30+ Protection',
+          'AM Step 3: Broad-Spectrum SPF 30+ Protection',
           hasPigment
-            ? 'Apply two finger-lengths of broad-spectrum SPF 30+ every morning—essential on melanin-rich skin to stop UV light from darkening existing hyperpigmentation.'
+            ? 'Apply two finger-lengths of broad-spectrum SPF 30+ as your final AM step—essential on melanin-rich skin to stop UV light from darkening existing hyperpigmentation.'
             : 'Finish every morning routine with broad-spectrum SPF 30+ across face, hairline, and neck.',
           spfProd,
           true
         ));
+
+        if (hasAcne || hasPigment || hasDryBarrier) {
+          const faceTreatProd = findDomainProduct('skin', /face treatment|serum/i);
+          let treatDetail = 'PM: Apply 2–3 drops of a targeted treatment serum onto clean, dry skin, then follow with moisturizer.';
+          if (hasPigment && hasAcne) {
+            treatDetail = 'PM Treatment & Recovery: Apply one targeted active (such as azelaic acid or niacinamide) on clean skin, then seal with moisturizer. Do not stack multiple harsh acids or retinoids on the same night.';
+          } else if (hasPigment) {
+            treatDetail = 'PM Treatment & Recovery: Apply a melanin-safe brightening treatment (azelaic acid, alpha arbutin, tranexamic acid, or gentle retinoid) evenly to fade dark marks, then follow with barrier moisturizer.';
+          } else if (hasAcne) {
+            treatDetail = 'PM Treatment & Recovery: Apply a thin layer of acne treatment (salicylic acid, benzoyl peroxide, or adapalene/retinoid) on dry skin, then follow with moisturizer; alternate nights if dryness occurs.';
+          } else if (hasDryBarrier) {
+            treatDetail = 'PM Recovery: Press a hydrating barrier serum (hyaluronic acid, panthenol, or centella) onto damp skin, then seal with ceramide moisturizer.';
+          }
+          skinRoutine.push(step(
+            'PM Step 4: Targeted Treatment & Barrier Recovery',
+            treatDetail,
+            faceTreatProd,
+            false
+          ));
+        }
       }
 
       // --- BODY CARE ROUTINE (strictly domain === 'body') ---
+      // Distinct treatment logic for KP, ingrowns/razor bumps, body acne, dark marks, dryness, and friction
       const bodyRoutine = [];
       if (bodySelected) {
-        const hasRoughKP = /kp|rough|bump|ingrown|razor|dark mark|uneven|elbow|knee|heel/.test(bodyText + ' ' + triggerText);
+        const hasKP = /keratosis pilaris|\bkp\b|body bumps/.test(bodyText + ' ' + triggerText);
+        const hasIngrowns = /ingrown|razor bump/.test(bodyText + ' ' + triggerText);
+        const hasBodyAcne = /back|chest breakout|body acne/.test(bodyText + ' ' + triggerText);
+        const hasBodyDarkMarks = /body dark mark|uneven tone/.test(bodyText + ' ' + triggerText);
         const hasChafing = /chaf|sweat|friction/.test(bodyText + ' ' + triggerText);
-        const prefersButterOrOil = /butter|oil|layering|dry|ashy/.test(bodyText + ' ' + triggerText);
+        const hasDryRough = /dry|ashy|rough|elbow|knee|heel|eczema|butter|oil|layering/.test(bodyText + ' ' + triggerText);
 
-        const bodyCleanseProd = hasRoughKP
-          ? (findDomainProduct('body', /body scrub|exfoliant|body wash|bar soap/i) || findDomainProduct('body', /body wash|bar soap/i))
+        const bodyCleanseProd = hasBodyAcne
+          ? (findDomainProduct('body', /body wash|bar soap|scrub|exfoliant/i) || findDomainProduct('body', /body wash|bar soap/i))
           : findDomainProduct('body', /body wash|bar soap/i);
         bodyRoutine.push(step(
-          'Shower Step 1: Gentle Body Cleanse',
-          hasRoughKP
-            ? 'Cleanse with a moisturizing body wash or bar soap, using a gentle chemical or physical exfoliant 2–3x weekly on rough/KP zones (avoid freshly shaved skin).'
+          'Shower Step 1: Gentle pH-Balanced Body Cleanse',
+          hasBodyAcne
+            ? 'Cleanse back/chest and body with a non-stripping wash (or targeted salicylic/benzoyl wash on breakout zones, rinsing thoroughly) using lukewarm water.'
             : 'Cleanse with a hydrating body wash or moisturizing bar soap using warm (not scalding) water so skin lipids stay intact.',
           bodyCleanseProd,
           true
         ));
 
+        if (hasKP || hasIngrowns || hasBodyAcne || hasBodyDarkMarks) {
+          const targetedBodyProd = findDomainProduct('body', /body scrub|exfoliant|body lotion|cream/i);
+          let bodyTreatDetail = 'Apply targeted body treatment to affected areas on clean, dry skin per label directions.';
+          if (hasKP) {
+            bodyTreatDetail = 'For Keratosis Pilaris (KP): Apply a lactic acid, glycolic acid, or urea exfoliating body lotion/treatment onto dry bumpy arms/thighs 3–4x weekly—avoid harsh physical scrubbing that triggers dark marks.';
+          } else if (hasIngrowns) {
+            bodyTreatDetail = 'For Ingrown Hairs / Razor Bumps: Use a gentle salicylic (BHA) or glycolic/lactic treatment on intact skin 24+ hours after hair removal (never on freshly shaved or broken skin).';
+          } else if (hasBodyAcne) {
+            bodyTreatDetail = 'For Back / Chest Breakouts: Apply a leave-on salicylic acid or benzoyl peroxide body treatment on clean, dry breakout zones; let dry before dressing to avoid fabric bleaching.';
+          } else if (hasBodyDarkMarks) {
+            bodyTreatDetail = 'For Body Dark Marks / Uneven Tone: Use a gentle lactic/mandelic acid or niacinamide body lotion consistently and protect exposed areas with SPF 30+ outdoors.';
+          }
+          bodyRoutine.push(step(
+            'Post-Shower Step 2: Targeted Body Concern Treatment',
+            bodyTreatDetail,
+            targetedBodyProd,
+            true
+          ));
+        }
+
         const bodyMoistProd = findDomainProduct('body', /body lotion|cream|body butter/i);
         bodyRoutine.push(step(
-          'Post-Shower Step 2: Damp-Skin Lotion / Cream Base',
+          'Post-Shower Step 3: Damp-Skin Body Moisturizer',
           'Within 3 minutes of patting dry, apply body lotion or cream onto slightly damp skin to trap water in the stratum corneum.',
           bodyMoistProd,
           true
         ));
 
-        if (prefersButterOrOil) {
+        if (hasDryRough) {
           const bodySealProd = findDomainProduct('body', /body oil|body butter/i);
           bodyRoutine.push(step(
-            'Post-Shower Step 3: Body Oil / Butter Occlusive Seal',
+            'Post-Shower Step 4: Body Oil / Butter Occlusive Seal',
             'Layer body oil or whipped body butter over elbows, knees, heels, and dry areas to prevent ashiness and transepidermal water loss.',
             bodySealProd,
             false
@@ -2262,7 +2401,7 @@
         if (hasChafing || /powder/.test(bodyText)) {
           const bodyPowderProd = findDomainProduct('body', /body powder|dusting powder/i);
           bodyRoutine.push(step(
-            'Finishing Step 4: Breathable Dusting Powder on Friction Zones',
+            'Finishing Step 5: Breathable Dusting Powder on Friction Zones',
             'Lightly dust talc-free or homemade body powder with a puff on inner thighs, underbust, and skin folds after moisturizer absorbs to prevent chafing.',
             bodyPowderProd,
             false
@@ -2272,10 +2411,14 @@
         const deoProd = findDomainProduct('body', /deodorant/i);
         const scentProd = findDomainProduct('body', /perfume|scents/i);
         if (deoProd || scentProd || /deodorant|perfume|scent/.test(bodyText)) {
+          const combinedFresh = [
+            deoProd ? `${deoProd} (From Stash)` : null,
+            scentProd ? `${scentProd} (From Stash)` : null
+          ].filter(Boolean).join(' + ');
           bodyRoutine.push(step(
-            'Daily Freshness Step 5: Deodorant & Fragrance Layering',
+            'Daily Freshness Step 6: Deodorant & Fragrance Layering',
             'Apply deodorant to clean, dry underarms, then layer perfume or body mist onto moisturized pulse points (wrists, neck, behind ears) for longer wear.',
-            [deoProd, scentProd].filter(Boolean).join(' + ') || deoProd || scentProd,
+            combinedFresh || 'Not in your stash — see Store Pick below',
             false
           ));
         }
@@ -2285,7 +2428,7 @@
         climateImpact: 'Routine steps are tailored to your selected profile concerns, hair/styling state, and stash.',
         rootCauseInsights: [],
         hairAssessment: hairSelected ? `Hair & Scalp Focus: ${[...hairConcerns, ...(p.hairChemical || [])].join(', ') || checkinContext.hairState}.` : '',
-        skinAssessment: faceSelected ? `Face Skin Focus: ${[p.faceType, ...faceConcerns].filter(Boolean).join(', ') || 'Daily barrier & clarity care'}.` : '',
+        skinAssessment: faceSelected ? `Face Skin Focus: ${[p.faceType, ...faceConcerns].filter(Boolean).join(', ') || 'Daily barrier, hydration & SPF 30+ care'}.` : '',
         selectedConcerns: { hair: hairConcerns, face: faceConcerns, body: bodyConcerns },
         hairRoutine,
         skinRoutine,
@@ -2347,12 +2490,13 @@
             : null)
           : domain === 'skin'
             ? (/cleanse/.test(fbKey) ? /cleanse|wash/i
-              : /treatment|serum/.test(fbKey) ? /treatment|serum|active|pm/i
-              : /moistur/.test(fbKey) ? /moistur|ceramide|barrier/i
               : /spf|sunscreen/.test(fbKey) ? /spf|sunscreen/i
+              : /treatment|serum|pm/.test(fbKey) ? /treatment|serum|active|pm/i
+              : /moistur/.test(fbKey) ? /moistur|ceramide|barrier/i
               : null)
             : (/cleanse|shower/.test(fbKey) ? /cleanse|shower/i
-              : /lotion|cream|base/.test(fbKey) ? /lotion|cream|moistur/i
+              : /targeted|keratosis|ingrown|breakout|dark mark/.test(fbKey) ? /targeted|keratosis|ingrown|breakout|dark mark|treatment/i
+              : /lotion|cream|moisturizer/.test(fbKey) ? /lotion|cream|moistur/i
               : /oil|butter|seal/.test(fbKey) ? /oil|butter|seal/i
               : /powder|friction/.test(fbKey) ? /powder|friction/i
               : /deodorant|fragrance/.test(fbKey) ? /deodorant|fragrance|fresh/i
@@ -2372,12 +2516,14 @@
 
         let chosenProd = fb.productUsed;
         if (aiProd && !/^none\b/i.test(aiProd) && !/not in (your )?stash/i.test(aiProd) && !isWrongDomainProduct(aiProd)) {
-          const verifiedOwned = inv.find(x =>
+          const verifiedMatches = inv.filter(x =>
             x && x.name && x.domain === domain &&
             aiProd.toLowerCase().includes(String(x.name).toLowerCase())
           );
-          if (verifiedOwned) {
-            chosenProd = `${verifiedOwned.name} (From Stash)`;
+          if (verifiedMatches.length > 1) {
+            chosenProd = verifiedMatches.map(m => `${m.name} (From Stash)`).join(' + ');
+          } else if (verifiedMatches.length === 1) {
+            chosenProd = `${verifiedMatches[0].name} (From Stash)`;
           }
         }
 
@@ -2439,7 +2585,7 @@
         } else if (/chaf|sweat|friction/.test(tl)) {
           addItem(trig, "body", /powder|friction|moistur/i, "Creates a breathable moisture-and-friction barrier on intact skin.");
         } else if (/kp|ingrown|dryness|soap/.test(tl)) {
-          addItem(trig, "body", /cleanse|moistur/i, "Cleanses gently without stripping lipids, then softens keratin plugs on damp skin.");
+          addItem(trig, "body", /targeted|cleanse|moistur/i, "Cleanses gently without stripping lipids, then softens keratin plugs on damp skin.");
         }
       });
 
@@ -2453,7 +2599,7 @@
       }
       if (finalBodySteps.length && !linked.some(x => x.domain === "body")) {
         const bodyConcernLabel = (p.bodyConcerns || []).slice(0, 2).join(" & ") || "Body moisture & texture";
-        addItem(bodyConcernLabel, "body", /moistur|cleanse/i, "Seals hydration on damp skin and keeps targeted care away from irritated areas.");
+        addItem(bodyConcernLabel, "body", /targeted|moistur|cleanse/i, "Seals hydration on damp skin and keeps targeted care away from irritated areas.");
       }
 
       rawInsights.forEach(rc => {
@@ -2472,7 +2618,7 @@
           : /condition|detangl/.test(cl) ? /condition/i
           : /cleanse|shampoo|scalp|buildup/.test(cl) ? /cleanse|wash|shower/i
           : /spf|sunscreen/.test(cl) ? /sunscreen/i
-          : /treatment|acne|dark|kp/.test(cl) ? /treatment|cleanse/i
+          : /treatment|acne|dark|kp/.test(cl) ? /targeted|treatment|cleanse/i
           : /./;
         const matchedStep = findStepMatch(domain, stepRegex);
         if (!matchedStep) return;
@@ -2489,7 +2635,7 @@
         else linked.push(mergedObj);
       });
 
-      return linked.slice(0, 5);
+      return linked.slice(0, 6);
     }
 
     function buildPersonalizedStylingGuide() {
@@ -2557,6 +2703,7 @@
       const box = document.getElementById("aiResultContainer");
       const fallbackPlan = buildConcernRoutinePlan();
       const sourceR = r && typeof r === "object" ? r : fallbackPlan;
+      const isFallbackPlan = Boolean(sourceR._isFallback);
 
       const fullHairSteps = fallbackPlan.hairRoutine.length ? ensureNonEmptySteps(sourceR.hairRoutine, fallbackPlan.hairRoutine, "hair") : [];
       const fullSkinSteps = fallbackPlan.skinRoutine.length ? ensureNonEmptySteps(sourceR.skinRoutine, fallbackPlan.skinRoutine, "skin") : [];
@@ -2570,15 +2717,15 @@
       const finalSkinSteps = skinSteps.length ? skinSteps : fullSkinSteps;
       const finalBodySteps = bodySteps.length ? bodySteps : fullBodySteps;
 
-      const selectedDomains = new Set([
-        ...((state.profile.hairIssues || []).length || (state.profile.hairGoals || []).length ? ["hair"] : []),
-        ...((state.profile.faceConcerns || []).length ? ["skin"] : []),
-        ...((state.profile.bodyConcerns || []).length ? ["body"] : []),
-        ...getCheckinContext().triggers.map(t => (TRIGGER_FACTORS.find(x => x.label === t) || {}).domain).filter(Boolean),
-        ...(/hair|scalp|edge|breakage|wig|braid|heat|thinning|shed|brittle/.test(getCheckinContext().note.toLowerCase()) ? ["hair"] : []),
-        ...(/face|skin|acne|break.?out|pimple|blemish|pigment|barrier|dark spot|forehead|cheek|complexion|dry patch/.test(getCheckinContext().note.toLowerCase()) ? ["skin"] : []),
-        ...(/body|chaf|friction|kp|ingrown|rough skin|arms|legs|body bump/.test(getCheckinContext().note.toLowerCase()) ? ["body"] : [])
-      ]);
+      const activeSub = ["hair", "skin", "body"].includes(state.activeRoutineSubTab) ? state.activeRoutineSubTab : "hair";
+      ["hair", "skin", "body"].forEach(k => {
+        const btn = document.getElementById(`rtab-${k}`);
+        if (!btn) return;
+        btn.className = k === activeSub
+          ? "py-2 px-2 rounded-xl bg-[#231F1D] text-white flex items-center justify-center gap-1"
+          : "py-2 px-2 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] flex items-center justify-center gap-1";
+      });
+
       const isCrossDomainMistake = (item, targetDomain) => {
         if (!item) return true;
         if (item.domain && item.domain !== targetDomain) return true;
@@ -2597,9 +2744,10 @@
 
       const invNames = new Set((state.inventory || []).map(x => String(x && x.name || "").toLowerCase().trim()));
       const rawAdditions = Array.isArray(sourceR.missingProducts) ? sourceR.missingProducts : [];
-      const additionsList = rawAdditions.filter(m => m && m.name && !invNames.has(String(m.name).toLowerCase().trim()) && m.domain && selectedDomains.has(m.domain) && !isCrossDomainMistake(m, m.domain));
+      const additionsList = rawAdditions.filter(m => m && m.name && !invNames.has(String(m.name).toLowerCase().trim()) && m.domain === activeSub && !isCrossDomainMistake(m, activeSub));
 
-      const linkedRootCauses = buildRootCauseRoutineLinks(sourceR, finalHairSteps, finalSkinSteps, finalBodySteps);
+      const allLinkedRootCauses = buildRootCauseRoutineLinks(sourceR, finalHairSteps, finalSkinSteps, finalBodySteps);
+      const linkedRootCauses = allLinkedRootCauses.filter(rc => rc.domain === activeSub);
 
       const recommendationForStep = (step, domain) => {
         const missing = /not in your stash/i.test(String(step.productUsed || ''));
@@ -2620,6 +2768,7 @@
               : /treatment|serum|brighten|acne/.test(title) ? /face treatment|serum|azelaic|benzoyl|retinoid|niacinamide/i
               : /face cleanser|face moisturizer|sunscreen|face treatment/i)
             : (/cleanse|shower/.test(title) ? /body wash|bar soap|scrub|exfoliant/i
+              : /targeted|keratosis|ingrown|breakout|dark mark/.test(title) ? /body lotion|cream|body scrub|exfoliant/i
               : /oil.*butter|occlusive|seal/.test(title) ? /body oil|body butter/i
               : /powder|friction|chaf/.test(title) ? /body powder|dusting powder/i
               : /deodorant|fragrance|scent/.test(title) ? /deodorant|perfume|scents/i
@@ -2649,47 +2798,83 @@
           ? `<div class="mt-1.5 text-[11px] text-[#8A5E1B]"><strong>Suggested Store Pick:</strong> ${escapeAttr(rec.name)}${rec.reason ? ` — ${escapeAttr(rec.reason)}` : ''}</div>`
           : '';
       };
+
+      const activeSteps = activeSub === "hair" ? finalHairSteps : activeSub === "skin" ? finalSkinSteps : finalBodySteps;
+      const domainLabels = { hair: "Hair & Scalp", skin: "Face / Skin", body: "Body Care" };
+      const compatReport = evaluateIngredientCompatibility(activeSub, activeSteps, state.inventory);
+
+      if (!activeSteps.length) {
+        box.innerHTML = `
+          <div class="card p-4 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold">No ${escapeAttr(domainLabels[activeSub])} Routine Generated Yet</h3>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(domainLabels[activeSub])}</span>
+            </div>
+            <p class="text-[#594E47]">No ${escapeAttr(domainLabels[activeSub].toLowerCase())} concerns or check-in triggers are selected right now. Select concerns in <strong>Profile &amp; Pro</strong> or tap symptoms/triggers in <strong>Check-In</strong>, then tap <strong>Build Routines</strong>.</p>
+            <div class="flex gap-2 pt-1">
+              <button type="button" onclick="switchTab('profile')" class="px-3 py-2 rounded-xl bg-[#231F1D] text-white font-semibold">Open Profile Builder</button>
+              <button type="button" onclick="switchTab('checkin')" class="px-3 py-2 rounded-xl border border-[#DDD4C8] bg-[#FAF8F5] font-semibold">Back to Check-In</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const fallbackBannerHtml = isFallbackPlan
+        ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><strong>Offline / Profile-Driven Routine:</strong> Built directly from your saved Profile, Check-In, and Stash while the live AI service was unavailable.</div>`
+        : "";
+
+      const compatHtml = `
+        <div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] space-y-1 text-xs">
+          <div class="font-bold text-[#231F1D]">🧪 Ingredient &amp; Formula Compatibility (${escapeAttr(domainLabels[activeSub])})</div>
+          <p class="text-[#594E47]">${escapeAttr(compatReport.summary)}</p>
+          ${compatReport.warnings.length ? `<ul class="list-disc pl-5 text-[11px] text-[#8A5E1B] space-y-0.5 pt-0.5">${compatReport.warnings.map(w => `<li>${escapeAttr(w)}</li>`).join("")}</ul>` : ""}
+        </div>
+      `;
+
       box.innerHTML = `
         <div class="card p-4 space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="text-sm font-bold">Tailored Care &amp; Styling Plan</h3>
+            <h3 class="text-sm font-bold">${escapeAttr(domainLabels[activeSub])} Care Plan</h3>
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${state.lowEnergyMode ? "bg-emerald-100 text-emerald-900" : "bg-[#FAF8F5] border border-[#DDD4C8] text-[#594E47]"}">${state.lowEnergyMode ? "🌱 Short (Essential Steps)" : "🔋 Full Routine"}</span>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(state.currentHairState)}</span>
+              ${activeSub === "hair" ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(state.currentHairState)}</span>` : ""}
             </div>
           </div>
 
+          ${fallbackBannerHtml}
+          ${compatHtml}
+
           ${linkedRootCauses.length ? `<div class="space-y-1.5"><h4 class="text-xs font-bold uppercase text-[#726862]">Root Causes &amp; Routine Fixes</h4>${linkedRootCauses.map(rc => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs space-y-1"><div class="font-bold">${escapeAttr(rc.cause)}</div><div class="text-[#594E47]">${escapeAttr(rc.fix)}</div><div class="text-[11px] font-semibold text-[#8A5E1B]">Routine Step: ${escapeAttr(rc.stepName)} • Fix Product: ${escapeAttr(rc.productFix)}</div></div>`).join("")}</div>` : ""}
 
-          ${finalHairSteps.length ? `<div class="space-y-2">
+          ${activeSub === "hair" ? `<div class="space-y-2">
             <h4 class="text-xs font-bold uppercase text-[#8A5E1B]">Hair, Scalp &amp; Protective Style Routine</h4>
             <p class="text-xs text-[#726862]">${escapeAttr(cleanFalseStashLackNote(sourceR.hairAssessment) || fallbackPlan.hairAssessment)}</p>
             ${finalHairSteps.map(s => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs"><div class="font-bold">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#8A5E1B] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "hair")}</div>`).join("")}
-          </div>` : ""}
-
-          ${finalHairSteps.length ? (() => { const guide = buildPersonalizedStylingGuide(); return `<div class="p-3 rounded-xl bg-[#F8F3EA]/70 border border-[#E5D7C1] space-y-2 text-xs">
+          </div>
+          ${(() => { const guide = buildPersonalizedStylingGuide(); return `<div class="p-3 rounded-xl bg-[#F8F3EA]/70 border border-[#E5D7C1] space-y-2 text-xs">
             <div class="font-bold text-[#8A5E1B]">🔥 Styling &amp; Roller Guide — ${escapeAttr(guide.mode)}</div>
             <div class="text-[11px] text-[#726862]">Matched to your current hair state${guide.texture ? `, ${escapeAttr(guide.texture)}` : ''}${guide.chemistry ? `, ${escapeAttr(guide.chemistry)}` : ''}${guide.issues ? `, and ${escapeAttr(guide.issues)}` : ''}.</div>
             <div><strong>Hairstyles to try now:</strong><ul class="list-disc pl-5 mt-1 space-y-1">${guide.styles.map(x => `<li>${escapeAttr(x)}</li>`).join('')}</ul></div>
             <div><strong>Prep &amp; Protection:</strong> ${escapeAttr(guide.prep)}</div>
             <div><strong>Roller method (${escapeAttr(guide.method)}):</strong> ${escapeAttr(guide.roller)}</div>
             <div><strong>Technique &amp; Takedown:</strong> ${escapeAttr(guide.technique)}</div>
-          </div>`; })() : ""}
+          </div>`; })()}` : ""}
 
-          ${finalSkinSteps.length ? `<div class="space-y-2">
-            <h4 class="text-xs font-bold uppercase text-[#355243]">Face Skin Routine</h4>
+          ${activeSub === "skin" ? `<div class="space-y-2">
+            <h4 class="text-xs font-bold uppercase text-[#355243]">Face Skin Routine (Distinct AM Cleanse, Moisturizer &amp; SPF 30+)</h4>
             <p class="text-xs text-[#726862]">${escapeAttr(cleanFalseStashLackNote(sourceR.skinAssessment) || fallbackPlan.skinAssessment)}</p>
             ${finalSkinSteps.map(s => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs"><div class="font-bold">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#355243] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "skin")}</div>`).join("")}
           </div>` : ""}
 
-          ${finalBodySteps.length ? `<div class="space-y-2">
-            <h4 class="text-xs font-bold uppercase text-[#5B2C6F]">Body Care &amp; Body Powder Layering Routine</h4>
+          ${activeSub === "body" ? `<div class="space-y-2">
+            <h4 class="text-xs font-bold uppercase text-[#5B2C6F]">Body Care &amp; Targeted Treatment Routine</h4>
             ${finalBodySteps.map(s => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs"><div class="font-bold">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#5B2C6F] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "body")}</div>`).join("")}
           </div>` : ""}
 
           ${(!(state.profile.proPrefs || []).includes("At-Home Care Only Right Now") && sourceR.proTreatments && sourceR.proTreatments.length) ? `<div class="space-y-1.5 pt-2 border-t border-[#EAE3D9]"><h4 class="text-xs font-bold uppercase text-[#231F1D]">Salon, Dermatologist &amp; Esthetician Suggestions</h4>${sourceR.proTreatments.map(pt => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs"><div class="flex justify-between font-bold"><span class="text-[#A9772B]">${escapeAttr(pt.provider)}: ${escapeAttr(pt.treatment)}</span><span class="text-[10px] text-[#726862]">${escapeAttr(pt.cadence || "")}</span></div><div class="text-[#594E47] mt-0.5">${escapeAttr(cleanFalseStashLackNote(pt.why))}</div></div>`).join("")}</div>` : ""}
 
-          ${additionsList.length ? `<div class="space-y-1.5 pt-2 border-t border-[#EAE3D9]"><h4 class="text-xs font-bold uppercase text-[#9A3412]">Recommended Store Picks</h4>${additionsList.map(m => `<div class="p-2 rounded-lg bg-amber-50/70 text-xs flex justify-between items-start gap-2"><div><strong>${escapeAttr(m.name)}</strong> ${(m.bestStore || m.store) ? `(${escapeAttr(m.bestStore || m.store)})` : ""}<div class="text-[#594E47]">${escapeAttr(cleanFalseStashLackNote(m.reason || m.whyItFits))}</div></div><span class="font-bold text-[#8A5E1B] shrink-0">${escapeAttr(m.estimatedPrice || m.price || (Number.isFinite(Number(m.numericPrice)) && Number(m.numericPrice) > 0 ? `$${Number(m.numericPrice).toFixed(2)}` : ""))}</span></div>`).join("")}</div>` : ""}
+          ${additionsList.length ? `<div class="space-y-1.5 pt-2 border-t border-[#EAE3D9]"><h4 class="text-xs font-bold uppercase text-[#9A3412]">Recommended ${escapeAttr(domainLabels[activeSub])} Store Picks</h4>${additionsList.map(m => `<div class="p-2 rounded-lg bg-amber-50/70 text-xs flex justify-between items-start gap-2"><div><strong>${escapeAttr(m.name)}</strong> ${(m.bestStore || m.store) ? `(${escapeAttr(m.bestStore || m.store)})` : ""}<div class="text-[#594E47]">${escapeAttr(cleanFalseStashLackNote(m.reason || m.whyItFits))}</div></div><span class="font-bold text-[#8A5E1B] shrink-0">${escapeAttr(m.estimatedPrice || m.price || (Number.isFinite(Number(m.numericPrice)) && Number(m.numericPrice) > 0 ? `$${Number(m.numericPrice).toFixed(2)}` : ""))}</span></div>`).join("")}</div>` : ""}
         </div>
       `;
     }
@@ -2844,7 +3029,7 @@
          `Open Beauty Facts match${cand.code ? ` · barcode ${cand.code}` : ''}`,
          ingredients ? `Ingredients listed: ${ingredients}` : ''
        ]);
-       state.inventory[idx] = { ...currentItem, brand: brandVal, domain, notes, lookupSource: 'Open Beauty Facts' };
+       state.inventory[idx] = { ...currentItem, brand: brandVal, domain, fullIngredients: ingredients || currentItem.fullIngredients || '', ingredientsVerified: Boolean(ingredients || currentItem.ingredientsVerified), notes, lookupSource: 'Open Beauty Facts' };
        saveState(); renderStash();
        if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
        finish(`✓ Verified likely match for “${queryName}”${brandVal ? ` by ${brandVal}` : ''}. Review the product label for the current ingredient list.`);
@@ -2876,7 +3061,7 @@
        ingredients ? `Key ingredients (verify on label): ${ingredients}` : '',
        'Product details identified by AI; verify against the packaging.'
      ]);
-     state.inventory[idx] = { ...currentItem, brand: String(info.brand || currentItem.brand || '').trim(), domain, category, notes, lookupSource: 'AI identification' };
+     state.inventory[idx] = { ...currentItem, brand: String(info.brand || currentItem.brand || '').trim(), domain, category, fullIngredients: ingredients || currentItem.fullIngredients || '', ingredientsVerified: Boolean(ingredients || currentItem.ingredientsVerified), notes, lookupSource: 'AI identification' };
      saveState(); renderStash();
      if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
      finish(`✓ Added likely product details for “${queryName}”. Please verify the brand and ingredients against the packaging.`);
@@ -2906,9 +3091,21 @@
  const data = await res.json().catch(() => ({}));
  if (!res.ok || !data.result) throw new Error(data.error || "Scan failed");
  const item = data.result;
- const nextDomain = ["hair", "skin", "body"].includes(item.domain) ? item.domain : "hair";
- const nextCategory = item.category || "Other";
- const nextNotes = `${item.safetyNote || ""} ${(item.keyIngredients || []).join(", ")}`.trim();
+ const rawDom = String(item.domain || "").toLowerCase().trim();
+ const conf = Number(item.confidence ?? 1);
+ const nextDomain = (["hair", "skin", "body"].includes(rawDom) && conf >= 0.65) ? rawDom : "unclassified";
+ const nextCategory = nextDomain === "unclassified"
+   ? "Unclassified / Needs Review"
+   : (STASH_CATEGORIES.includes(item.category) ? item.category : "Other");
+ const fullIngs = Array.isArray(item.fullIngredients) && item.fullIngredients.length
+   ? item.fullIngredients.join(", ")
+   : (Array.isArray(item.keyIngredients) ? item.keyIngredients.join(", ") : "");
+ const ingStatus = fullIngs ? `Verified ingredients: ${fullIngs}` : "Ingredients: Unverified from photo (compatibility unverified until label is confirmed)";
+ const nextNotes = [
+   item.safetyNote || "",
+   ingStatus,
+   nextDomain === "unclassified" ? "Domain uncertain — review and assign Hair, Face, or Body before using in a routine." : ""
+ ].filter(Boolean).join(" • ").trim();
 
  if (targetId) {
  const existingIdx = (state.inventory || []).findIndex(x => x.id === targetId);
@@ -2918,8 +3115,10 @@
  ...prevItem,
  name: item.name || prevItem.name,
  brand: item.brand || prevItem.brand || "",
- domain: nextDomain || prevItem.domain,
- category: nextCategory || prevItem.category,
+ domain: nextDomain,
+ category: nextCategory,
+ fullIngredients: fullIngs || prevItem.fullIngredients || "",
+ ingredientsVerified: Boolean(fullIngs || prevItem.ingredientsVerified),
  notes: nextNotes || prevItem.notes || "",
  entryMethods: [...new Set([...(prevItem.entryMethods || (prevItem.entryMethod ? [prevItem.entryMethod] : [])), "phone-scan"])]
  };
@@ -2943,8 +3142,10 @@
  ...prevItem,
  name: item.name || prevItem.name,
  brand: item.brand || prevItem.brand || "",
- domain: nextDomain || prevItem.domain,
- category: nextCategory || prevItem.category,
+ domain: nextDomain !== "unclassified" ? nextDomain : prevItem.domain,
+ category: nextDomain !== "unclassified" ? nextCategory : prevItem.category,
+ fullIngredients: fullIngs || prevItem.fullIngredients || "",
+ ingredientsVerified: Boolean(fullIngs || prevItem.ingredientsVerified),
  notes: appendLookupNotes(prevItem.notes, [nextNotes]),
  entryMethods: [...new Set([...(prevItem.entryMethods || (prevItem.entryMethod ? [prevItem.entryMethod] : [])), "phone-scan"])]
  };
@@ -2961,6 +3162,8 @@
  brand: item.brand || "",
  domain: nextDomain,
  category: nextCategory,
+ fullIngredients: fullIngs,
+ ingredientsVerified: Boolean(fullIngs),
  notes: nextNotes,
  entryMethod: "phone-scan",
  entryMethods: ["phone-scan"]
@@ -2997,9 +3200,10 @@
  if (!domainEl || !catEl) return;
  const domain = domainEl.value;
  const groups = {
- hair: STASH_CATEGORIES.filter(c => !/^(Face |Sunscreen|Body |Deodorant|Perfume)/i.test(c)),
+ hair: STASH_CATEGORIES.filter(c => !/^(Face |Sunscreen|Body |Deodorant|Perfume|Unclassified)/i.test(c)),
  skin: STASH_CATEGORIES.filter(c => /^(Face |Sunscreen)/i.test(c)),
- body: STASH_CATEGORIES.filter(c => /^(Body |Deodorant|Perfume)/i.test(c))
+ body: STASH_CATEGORIES.filter(c => /^(Body |Deodorant|Perfume)/i.test(c)),
+ unclassified: ["Unclassified / Needs Review"]
  };
  const options = groups[domain] || ["Other"];
  const previous = catEl.value;
@@ -3052,7 +3256,7 @@
 
  function filterStash(f) {
  currentStashFilter = f;
- ["all", "hair", "skin", "body"].forEach(k => {
+ ["all", "hair", "skin", "body", "unclassified"].forEach(k => {
  document.getElementById(`f-${k}`).className = k === f ? "px-2.5 py-1 rounded-full bg-[#231F1D] text-white font-medium" : "px-2.5 py-1 rounded-full bg-white border border-[#DDD4C8]";
  });
  renderStash();
@@ -3088,6 +3292,7 @@
  if (idx === -1) return;
 
  const nameEl = document.getElementById(`edit-name-${id}`);
+ const brandEl = document.getElementById(`edit-brand-${id}`);
  const domainEl = document.getElementById(`edit-domain-${id}`);
  const catEl = document.getElementById(`edit-category-${id}`);
  const notesEl = document.getElementById(`edit-notes-${id}`);
@@ -3105,6 +3310,7 @@
  state.inventory[idx] = {
  ...state.inventory[idx],
  name: updatedName,
+ brand: brandEl ? brandEl.value.trim() : (state.inventory[idx].brand || ""),
  domain: domainEl ? domainEl.value : state.inventory[idx].domain || "hair",
  category: catEl ? catEl.value : state.inventory[idx].category || "Other",
  notes: notesEl ? notesEl.value.trim() : ""
@@ -3137,12 +3343,14 @@
  return `
  <div class="card p-3.5 space-y-2 border-[#A9772B]">
  <div class="text-[11px] font-bold uppercase text-[#8A5E1B]">Editing Stash Item</div>
- <input id="edit-name-${i.id}" type="text" value="${escapeAttr(i.name)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditProduct('${i.id}');}" class="w-full text-xs border border-[#DDD4C8] rounded-lg p-2 bg-[#FAF8F5]" />
+ <input id="edit-name-${i.id}" type="text" value="${escapeAttr(i.name)}" placeholder="Product name..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditProduct('${i.id}');}" class="w-full text-xs border border-[#DDD4C8] rounded-lg p-2 bg-[#FAF8F5]" />
+ <input id="edit-brand-${i.id}" type="text" value="${escapeAttr(i.brand || "")}" placeholder="Brand (optional, improves fragrance & ingredient lookup)..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditProduct('${i.id}');}" class="w-full text-xs border border-[#DDD4C8] rounded-lg p-2 bg-[#FAF8F5]" />
  <div class="grid grid-cols-2 gap-2">
  <select id="edit-domain-${i.id}" class="text-xs border border-[#DDD4C8] rounded-lg p-2 bg-white">
  <option value="hair" ${i.domain === "hair" ? "selected" : ""}>Hair &amp; Styling</option>
  <option value="skin" ${i.domain === "skin" ? "selected" : ""}>Face Skin Care</option>
  <option value="body" ${i.domain === "body" ? "selected" : ""}>Body Care</option>
+ <option value="unclassified" ${i.domain === "unclassified" ? "selected" : ""}>Unclassified / Needs Review</option>
  </select>
  <select id="edit-category-${i.id}" class="text-xs border border-[#DDD4C8] rounded-lg p-2 bg-white">
  ${catOptions}
@@ -3161,7 +3369,7 @@
  <div class="card p-3 flex items-start justify-between gap-2">
  <div class="min-w-0">
  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(i.domain)} • ${escapeAttr(i.category)}</span>
- <div class="text-xs font-bold mt-1 break-words">${escapeAttr(i.name)}</div>
+ <div class="text-xs font-bold mt-1 break-words">${escapeAttr(i.name)}${i.brand ? ` <span class="font-normal text-[#726862]">(${escapeAttr(i.brand)})</span>` : ""}</div>
  <div class="text-[10px] text-[#8A5E1B] mt-0.5">${(() => { const methods = i.entryMethods || (i.entryMethod ? [i.entryMethod] : []); const hasScan = methods.includes('phone-scan'); const hasManual = methods.includes('manual'); if (hasScan && hasManual) return '📷 Scanned with phone + ✍️ Entered manually'; if (hasScan) return '📷 Scanned with phone'; if (hasManual) return '✍️ Entered manually'; return 'Saved product'; })()}</div>
  ${i.notes ? `<div class="text-[11px] text-[#726862] mt-0.5 break-words">${escapeAttr(i.notes)}</div>` : ""}
  </div>
@@ -3244,7 +3452,10 @@
      };
      const cacheKey = JSON.stringify(payload);
      if (clientApiCache.has(cacheKey)) {
-       const cachedRecs = clientApiCache.get(cacheKey);
+       const cachedObj = clientApiCache.get(cacheKey);
+       const cachedRecs = Array.isArray(cachedObj) ? cachedObj : (cachedObj.recs || []);
+       state.shopCompatibilitySummary = Array.isArray(cachedObj) ? '' : (cachedObj.compatibilitySummary || '');
+       state.shopBudgetNote = Array.isArray(cachedObj) ? '' : (cachedObj.budgetNote || '');
        state.shopRecommendations = cachedRecs;
        saveState();
        renderShopResults(cachedRecs);
@@ -3280,13 +3491,24 @@
        return !ownedNamesLower.has(n);
      });
      const completedRecommendations = fragranceMode ? dedupedRecs : completeRecommendedBrandSets(dedupedRecs);
-     clientApiCache.set(cacheKey, completedRecommendations);
+     state.shopCompatibilitySummary = String(data.result?.compatibilitySummary || '').trim();
+     state.shopBudgetNote = String(data.result?.budgetNote || '').trim();
+     clientApiCache.set(cacheKey, {
+       recs: completedRecommendations,
+       compatibilitySummary: state.shopCompatibilitySummary,
+       budgetNote: state.shopBudgetNote
+     });
      state.shopRecommendations = completedRecommendations;
      saveState();
      renderShopResults(completedRecommendations);
+     const usedShopFallback = Boolean(data.result?.isFallback);
      status.textContent = fragranceMode
        ? (completedRecommendations.length ? `Found ${completedRecommendations.length} fragrance matches for your scent profile, at or below $${payload.shoppingPrefs.scentBudget}. Prices are estimates; retailer stock is not live-verified.` : `No fragrance matches could be responsibly priced within your $${payload.shoppingPrefs.scentBudget} cap. Try a higher cap or adjust your scent preferences.`)
-       : (completedRecommendations.length ? `Found ${completedRecommendations.length} matches based on your profile, Check-In, and products already in Stash.` : 'No additional products are needed for the selected concerns based on your current Stash.');
+       : (completedRecommendations.length
+           ? `${usedShopFallback ? 'Showing built-in catalog fallback matches (AI service unavailable): ' : 'Found '}${completedRecommendations.length} match(es) based on your profile, Check-In, and products already in Stash.`
+           : (isAllFocus && activeShopDomains.size === 0
+               ? 'Select at least one hair, face skin, or body concern in Profile & Pro (or choose a specific category above) to get tailored matches.'
+               : 'No additional products are needed for the selected concerns based on your current Stash.'));
      status.classList.remove('hidden');
    } catch (err) {
      status.textContent = err.message || 'Could not load product matches. Please try again.';
@@ -3314,7 +3536,7 @@
  state.inventory.unshift({
  id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
  name: item.name,
- brand: "",
+ brand: String(item.brand || "").trim(),
  domain: ["hair", "skin", "body"].includes(item.domain) ? item.domain : "hair",
  category: item.category || "Other",
  notes: `${item.price || ""} at ${item.bestStore || ""}`.trim()
@@ -3355,7 +3577,10 @@
  return;
  }
  const invNameSet = new Set((state.inventory || []).map(x => String(x && x.name || "").trim().toLowerCase()).filter(Boolean));
- list.innerHTML = recs.map((r, idx) => {
+ const summaryBanner = (state.shopCompatibilitySummary || state.shopBudgetNote)
+   ? `<div class="card p-3.5 bg-[#FAF8F5] border border-[#E5D7C1] space-y-1 text-xs">${state.shopCompatibilitySummary ? `<div><strong class="text-[#8A5E1B]">Active &amp; Layering Compatibility:</strong> <span class="text-[#594E47]">${escapeAttr(state.shopCompatibilitySummary)}</span></div>` : ""}${state.shopBudgetNote ? `<div class="text-[11px] text-[#726862]">${escapeAttr(state.shopBudgetNote)}</div>` : ""}</div>`
+   : "";
+ list.innerHTML = summaryBanner + recs.map((r, idx) => {
    const isOwned = Boolean(r.owned) || invNameSet.has(String(r.name || "").trim().toLowerCase());
    const isScentRecommendation = /perfume|scent|fragrance|cologne|body mist/i.test(String(r.category || "") + " " + String(r.domain || ""));
    const concerns = isScentRecommendation ? [] : getSelectedConcernsForDomain(r.domain);
