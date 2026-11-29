@@ -35,7 +35,8 @@ async function callGroqChat(apiKey, model, messages, temperature = 0.2, max_toke
   }
 
   if (!groqResp.ok) {
-    const err = new Error(data.error?.message || `Groq API error (${groqResp.status})`);
+    const providerMsg = data.error?.message || data.message || `Groq API error (${groqResp.status})`;
+    const err = new Error(`[${groqResp.status}] ${providerMsg}`);
     err.status = groqResp.status;
     throw err;
   }
@@ -180,11 +181,13 @@ function buildFallbackRoutine({ currentHairState, selectedStylingMethod, weather
   const findOwned = (domain, pattern, excludePattern = null) => {
     const item = stash.find(x => {
       if (String(x.domain || '').toLowerCase() !== domain) return false;
-      const full = `${x.category || ''} ${x.name || ''}`;
+      const cat = String(x.category || '').trim();
+      const full = `${cat} ${x.name || ''}`;
+      if (!cat || /other|unclassified/i.test(cat)) return false;
       if (excludePattern && excludePattern.test(full)) return false;
-      return pattern.test(full);
+      return pattern.test(cat) || pattern.test(full);
     });
-    return item ? item.name : 'Not in your stash — see Store Pick below';
+    return item ? `${item.name} (From Stash)` : 'Not in your stash — see Store Pick below';
   };
   const wStr = weather && weather.tempF != null
     ? `${weather.tempF}°F, ${weather.humidity ?? '--'}% hum, AQI ${weather.aqi ?? '--'}`
@@ -291,6 +294,9 @@ export default async function handler(req, res) {
   }
 
   try {
+    const parsedBody = typeof req.body === 'string'
+      ? JSON.parse(req.body || '{}')
+      : (req.body && typeof req.body === 'object' ? req.body : {});
     const {
       mode = 'routine',
       description = '',
@@ -308,7 +314,7 @@ export default async function handler(req, res) {
       shoppingPrefs = {},
       existingDomain = 'hair',
       existingCategory = 'Other'
-    } = req.body || {};
+    } = parsedBody;
     const effectiveCheckInNote = String(checkInNote || description || lastCheckIn?.note || '').slice(0, 600);
     const effectiveTriggers = [...new Set([
       ...(Array.isArray(activeTriggers) ? activeTriggers : []),
@@ -594,6 +600,22 @@ Return JSON only:
       }
     }
   } catch (err) {
+    const reqMode = typeof req.body === 'string' ? 'routine' : (req.body?.mode || 'routine');
+    if (reqMode === 'routine') {
+      const b = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch (_) { return {}; } })() : (req.body || {});
+      return res.status(200).json({
+        result: buildFallbackRoutine({
+          currentHairState: b.currentHairState || 'Relaxed Hair (Out / Styled)',
+          selectedStylingMethod: b.selectedStylingMethod || 'None / Air Dry / Protective Set',
+          weather: b.weather || {},
+          activeTriggers: Array.isArray(b.activeTriggers) ? b.activeTriggers : [],
+          checkInNote: String(b.checkInNote || b.description || '').slice(0, 600),
+          profile: b.profile || {},
+          inventory: Array.isArray(b.inventory) ? b.inventory : []
+        }),
+        errorNote: err.message || 'Server error analyzing request'
+      });
+    }
     return res.status(500).json({ error: err.message || 'Server error analyzing request' });
   }
 }

@@ -10,7 +10,7 @@
  <meta name="theme-color" content="#FAF8F5" />
  <link rel="manifest" href="/manifest.json" />
  <link rel="apple-touch-icon" href="/icon.svg" />
- <title>AuraCare v2.60.0 — Collection-Learned Scent Profile</title>
+ <title>AuraCare v2.60.2 — Collection-Learned Scent Profile</title>
  <script src="https://cdn.tailwindcss.com"></script>
  <style>
  :root {
@@ -1413,7 +1413,7 @@
  saveState();
  renderAIRoutine(fallbackRes);
  setCheckinSubView("routines");
- status.textContent = "Groq limit reached—generated plan using your saved stash & profile.";
+  status.textContent = `Live AI unavailable${err && err.message ? ` (${err.message})` : ""}—generated plan using your saved stash & profile.`;
  } finally {
  btn.disabled = false;
  btn.textContent = "✨ Build Routines →";
@@ -2178,23 +2178,17 @@
       const faceSelected = faceConcerns.length > 0 || Boolean(p.faceType) || /skin|face|acne|break.?out|pimple|blemish|pigment|barrier|forehead|cheek|complexion|dark spot|dry patch|redness|dull/.test(triggerText);
       const bodySelected = bodyConcerns.length > 0 || (p.bodyCleansePref || []).length > 0 || (p.bodyMoisturePref || []).length > 0 || /body|chaf|friction|kp|ingrown|arms|legs|rough skin|body bump|ashy|elbow|knee|heel/.test(triggerText);
 
-      // Strict domain + category product matcher — never crosses domains and never assigns "unclassified" products
+      // Strict domain + category product matcher — never crosses domains, never uses "unclassified", and requires explicit category/role fit
       const findDomainProduct = (domain, categoryRegex, excludeRegex = null) => {
         const domainItems = inv.filter(x => x && x.name && String(x.domain || '').toLowerCase() === domain);
         if (!domainItems.length) return null;
-        let hit = domainItems.find(x => {
-          const cat = String(x.category || '');
+        const hit = domainItems.find(x => {
+          const cat = String(x.category || '').trim();
           const full = `${cat} ${x.name || ''}`;
+          if (!cat || /other|unclassified/i.test(cat)) return false;
           if (excludeRegex && excludeRegex.test(full)) return false;
-          return categoryRegex.test(cat);
+          return categoryRegex.test(cat) || categoryRegex.test(full);
         });
-        if (!hit) {
-          hit = domainItems.find(x => {
-            const full = `${x.category || ''} ${x.name || ''}`;
-            if (excludeRegex && excludeRegex.test(full)) return false;
-            return categoryRegex.test(full);
-          });
-        }
         return hit ? `${hit.name} (From Stash)` : null;
       };
 
@@ -2286,7 +2280,7 @@
         const hasPigment = /dark spot|hyperpigmentation|uneven tone|dullness/.test(skinText + ' ' + triggerText);
         const hasDryBarrier = /dry|dehydrat|tight|redness|barrier|sensitive|reactive|eczema/.test(skinText + ' ' + triggerText);
 
-        const faceCleanseProd = findDomainProduct('skin', /face cleanser|cleanser/i);
+        const faceCleanseProd = findDomainProduct('skin', /face cleanser|cleanser/i, /moisturizer|cream|lotion|sunscreen|spf|serum|treatment/i);
         skinRoutine.push(step(
           'AM & PM Step 1: Gentle Barrier-Safe Cleanse',
           hasDryBarrier
@@ -2296,7 +2290,7 @@
           true
         ));
 
-        const faceMoistProd = findDomainProduct('skin', /face moisturizer|moisturizer/i);
+        const faceMoistProd = findDomainProduct('skin', /face moisturizer|moisturizer/i, /cleanser|wash|sunscreen|spf|serum|treatment/i);
         skinRoutine.push(step(
           'AM Step 2: Barrier Moisturizer (Distinct from SPF)',
           hasDryBarrier
@@ -2306,7 +2300,7 @@
           true
         ));
 
-        const spfProd = findDomainProduct('skin', /sunscreen|spf/i);
+        const spfProd = findDomainProduct('skin', /sunscreen|spf/i, /cleanser|wash|moisturizer|cream|serum|treatment/i);
         skinRoutine.push(step(
           'AM Step 3: Broad-Spectrum SPF 30+ Protection',
           hasPigment
@@ -2317,7 +2311,7 @@
         ));
 
         if (hasAcne || hasPigment || hasDryBarrier) {
-          const faceTreatProd = findDomainProduct('skin', /face treatment|serum/i);
+          const faceTreatProd = findDomainProduct('skin', /face treatment|serum/i, /cleanser|wash|sunscreen|spf|moisturizer|cream/i);
           let treatDetail = 'PM: Apply 2–3 drops of a targeted treatment serum onto clean, dry skin, then follow with moisturizer.';
           if (hasPigment && hasAcne) {
             treatDetail = 'PM Treatment & Recovery: Apply one targeted active (such as azelaic acid or niacinamide) on clean skin, then seal with moisturizer. Do not stack multiple harsh acids or retinoids on the same night.';
@@ -2349,8 +2343,8 @@
         const hasDryRough = /dry|ashy|rough|elbow|knee|heel|eczema|butter|oil|layering/.test(bodyText + ' ' + triggerText);
 
         const bodyCleanseProd = hasBodyAcne
-          ? (findDomainProduct('body', /body wash|bar soap|scrub|exfoliant/i) || findDomainProduct('body', /body wash|bar soap/i))
-          : findDomainProduct('body', /body wash|bar soap/i);
+          ? (findDomainProduct('body', /body wash|bar soap|body scrub|exfoliant/i, /lotion|cream|butter|oil|powder|deodorant|perfume/i) || findDomainProduct('body', /body wash|bar soap/i, /lotion|cream|butter|oil|powder|deodorant|perfume/i))
+          : findDomainProduct('body', /body wash|bar soap/i, /lotion|cream|butter|oil|powder|deodorant|perfume/i);
         bodyRoutine.push(step(
           'Shower Step 1: Gentle pH-Balanced Body Cleanse',
           hasBodyAcne
@@ -2380,7 +2374,7 @@
           ));
         }
 
-        const bodyMoistProd = findDomainProduct('body', /body lotion|cream|body butter/i);
+        const bodyMoistProd = findDomainProduct('body', /body lotion|cream|body butter/i, /wash|soap|scrub|powder|deodorant|perfume/i);
         bodyRoutine.push(step(
           'Post-Shower Step 3: Damp-Skin Body Moisturizer',
           'Within 3 minutes of patting dry, apply body lotion or cream onto slightly damp skin to trap water in the stratum corneum.',
@@ -2389,7 +2383,7 @@
         ));
 
         if (hasDryRough) {
-          const bodySealProd = findDomainProduct('body', /body oil|body butter/i);
+          const bodySealProd = findDomainProduct('body', /body oil|body butter/i, /wash|soap|scrub|powder|deodorant|perfume/i);
           bodyRoutine.push(step(
             'Post-Shower Step 4: Body Oil / Butter Occlusive Seal',
             'Layer body oil or whipped body butter over elbows, knees, heels, and dry areas to prevent ashiness and transepidermal water loss.',
@@ -2399,7 +2393,7 @@
         }
 
         if (hasChafing || /powder/.test(bodyText)) {
-          const bodyPowderProd = findDomainProduct('body', /body powder|dusting powder/i);
+          const bodyPowderProd = findDomainProduct('body', /body powder|dusting powder/i, /wash|soap|scrub|deodorant|perfume/i);
           bodyRoutine.push(step(
             'Finishing Step 5: Breathable Dusting Powder on Friction Zones',
             'Lightly dust talc-free or homemade body powder with a puff on inner thighs, underbust, and skin folds after moisturizer absorbs to prevent chafing.',
@@ -2408,8 +2402,8 @@
           ));
         }
 
-        const deoProd = findDomainProduct('body', /deodorant/i);
-        const scentProd = findDomainProduct('body', /perfume|scents/i);
+        const deoProd = findDomainProduct('body', /deodorant/i, /wash|soap|scrub|lotion|cream|butter|oil|powder|perfume/i);
+        const scentProd = findDomainProduct('body', /perfume|scents/i, /wash|soap|scrub|lotion|cream|butter|oil|powder|deodorant/i);
         if (deoProd || scentProd || /deodorant|perfume|scent/.test(bodyText)) {
           const combinedFresh = [
             deoProd ? `${deoProd} (From Stash)` : null,
@@ -3229,7 +3223,7 @@
  id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
  name,
  brand: "",
- domain: domainEl ? domainEl.value : "hair",
+ domain: domainEl ? domainEl.value : "unclassified",
  category: catEl ? catEl.value : "Other",
  notes: "",
  entryMethod: "manual",
