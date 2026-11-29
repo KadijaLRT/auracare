@@ -173,41 +173,58 @@ function buildFallbackRoutine({ currentHairState, selectedStylingMethod, weather
   const faceConcerns = [...(profile.faceConcerns || [])];
   const bodyConcerns = [...(profile.bodyConcerns || [])];
   const triggerText = [...(activeTriggers || []), checkInNote].join(' ').toLowerCase();
-  const hairSelected = hairConcerns.length || /hair|scalp|edge|breakage|wig|braid|heat/.test(triggerText);
-  const faceSelected = faceConcerns.length || /face|skin|acne|pigment|barrier/.test(triggerText);
-  const bodySelected = bodyConcerns.length || /body|chaf|friction|kp|ingrown/.test(triggerText);
+  const hairSelected = hairConcerns.length || (profile.hairChemical || []).length || /hair|scalp|edge|temple|breakage|wig|braid|heat|relax|color|dye|bleach/.test(triggerText);
+  const faceSelected = faceConcerns.length || Boolean(profile.faceType) || /face|skin|acne|pigment|barrier|dark spot|dry|redness|dull/.test(triggerText);
+  const bodySelected = bodyConcerns.length || (profile.bodyCleansePref || []).length || (profile.bodyMoisturePref || []).length || /body|chaf|friction|kp|ingrown|ashy|rough/.test(triggerText);
   const stash = Array.isArray(inventory) ? inventory : [];
-  const findOwned = (domain, pattern) => {
-    const item = stash.find(x => String(x.domain || '').toLowerCase() === domain && pattern.test(`${x.category || ''} ${x.name || ''}`));
-    return item ? item.name : 'No matching product in your stash yet';
+  const findOwned = (domain, pattern, excludePattern = null) => {
+    const item = stash.find(x => {
+      if (String(x.domain || '').toLowerCase() !== domain) return false;
+      const full = `${x.category || ''} ${x.name || ''}`;
+      if (excludePattern && excludePattern.test(full)) return false;
+      return pattern.test(full);
+    });
+    return item ? item.name : 'Not in your stash — see Store Pick below';
   };
   const wStr = weather && weather.tempF != null
     ? `${weather.tempF}°F, ${weather.humidity ?? '--'}% hum, AQI ${weather.aqi ?? '--'}`
     : 'current weather';
-  const result = {
+
+  const skinText = [...faceConcerns, profile.faceType || ''].join(', ').toLowerCase();
+  const hasPigment = /dark spot|hyperpigmentation|uneven tone|dullness/.test(skinText + ' ' + triggerText);
+  const hasAcne = /acne|breakout|pore|shine/.test(skinText + ' ' + triggerText);
+
+  const skinRoutine = faceSelected ? [
+    { step: 'AM & PM Step 1: Gentle Barrier-Safe Cleanse', detail: 'Cleanse for 30–45 seconds with a non-stripping facial cleanser and lukewarm water; pat dry gently.', productUsed: findOwned('skin', /face cleanser|cleanser/i), essential: true },
+    { step: 'Step 2: Targeted Treatment Serum', detail: hasPigment ? 'Apply a melanin-safe brightening serum (vitamin C in AM or azelaic acid / retinoid in PM) to address dark marks without irritation.' : hasAcne ? 'PM: apply one acne-targeted active on dry skin; do not stack multiple exfoliating acids in the same night.' : 'Press a hydrating barrier serum onto damp skin before moisturizing.', productUsed: findOwned('skin', /face treatment|serum/i), essential: false },
+    { step: 'AM & PM Step 3: Ceramide Barrier Moisturizer', detail: 'Apply facial moisturizer while skin is slightly damp to lock in hydration and support the lipid barrier.', productUsed: findOwned('skin', /face moisturizer|moisturizer/i), essential: true },
+    { step: 'AM Step 4: Broad-Spectrum SPF 30+', detail: 'Finish every morning routine with broad-spectrum SPF 30+ to protect the barrier and prevent UV darkening of marks.', productUsed: findOwned('skin', /sunscreen|spf/i), essential: true }
+  ] : [];
+
+  const bodyText = [...bodyConcerns, ...(profile.bodyCleansePref || []), ...(profile.bodyMoisturePref || [])].join(', ').toLowerCase();
+  const bodyRoutine = bodySelected ? [
+    { step: 'Shower Step 1: Gentle Body Cleanse', detail: 'Use a moisturizing body wash or bar soap with warm water; exfoliate rough/KP areas 2–3x weekly without over-scrubbing.', productUsed: findOwned('body', /body wash|bar soap|scrub/i), essential: true },
+    { step: 'Post-Shower Step 2: Damp-Skin Lotion / Cream Base', detail: 'Apply body lotion or cream within 3 minutes of patting dry to trap moisture.', productUsed: findOwned('body', /body lotion|cream|body butter/i), essential: true },
+    { step: 'Post-Shower Step 3: Body Oil / Butter Seal & Powder', detail: /chaf|friction|powder/.test(bodyText + ' ' + triggerText) ? 'Seal elbows/knees with body oil or butter, then lightly dust body powder on friction zones once absorbed.' : 'Seal dry areas (elbows, knees, heels) with body oil or body butter to prevent ashiness.', productUsed: findOwned('body', /body oil|body butter|body powder/i), essential: false }
+  ] : [];
+
+  return {
     climateImpact: `Conditions (${wStr}) are context only; product steps are based on your selected concerns.`,
-    rootCauseInsights: (activeTriggers || []).slice(0, 3).map(t => ({ cause: t, fix: 'Use the concern-specific steps below; avoid adding unrelated treatments.' })),
-    hairAssessment: hairSelected ? `${currentHairState}: routine limited to your selected hair/scalp concerns (${hairConcerns.join(', ') || 'check-in trigger'}).` : '',
-    skinAssessment: faceSelected ? `Face routine limited to your selected concerns (${faceConcerns.join(', ') || 'check-in trigger'}).` : '',
+    rootCauseInsights: (activeTriggers || []).slice(0, 3).map(t => ({ cause: t, fix: 'Use domain-matched products in thin-to-thick order without mixing clashing actives.' })),
+    hairAssessment: hairSelected ? `${currentHairState}: routine matched strictly to your hair/scalp profile and hair stash.` : '',
+    skinAssessment: faceSelected ? `Face routine matched strictly to your facial skin profile (${[profile.faceType, ...faceConcerns].filter(Boolean).join(', ') || 'barrier & clarity'}).` : '',
     hairRoutine: hairSelected ? [
-      { step: 'Wash day — cleanse only when due', detail: 'Use a gentle shampoo appropriate to your scalp and chemical/color history. Do not add a clarifying or protein treatment unless buildup or damage is one of the selected concerns.', productUsed: findOwned('hair', /shampoo|cleanser/i), essential: true },
-      { step: 'Condition and detangle', detail: 'Condition after cleansing, detangle in sections with slip, and avoid pulling at fragile edges or the line of demarcation.', productUsed: findOwned('hair', /conditioner|deep conditioner/i), essential: true },
-      { step: 'Finish for your selected style', detail: `Use a leave-in or styling product only if it suits ${selectedStylingMethod}; use heat protectant before any direct heat.`, productUsed: findOwned('hair', /leave.?in|heat protectant|mousse|foam|gel/i), essential: false }
+      { step: 'Wash Day Step 1: Gentle Scalp & Strand Cleanse', detail: 'Focus shampoo on the scalp and rinse through lengths without rough friction.', productUsed: findOwned('hair', /shampoo|clarifying|chelating/i, /conditioner(?!.*shampoo)|dye|relaxer/i), essential: true },
+      { step: 'Wash Day Step 2: Bond Repair / Strengthening', detail: 'Apply bond repair or mild protein treatment to fragile mid-lengths and temples per label timing.', productUsed: findOwned('hair', /bond repair|protein treatment/i, /dye|relaxer/i), essential: true },
+      { step: 'Wash Day Step 3: Moisture & Slip Conditioning', detail: 'Condition thoroughly, detangle in sections from ends upward, and rinse cool-to-lukewarm.', productUsed: findOwned('hair', /deep conditioner|conditioner/i, /shampoo|leave-in|dye|relaxer/i), essential: true },
+      { step: 'Post-Wash Step 4: Leave-In & Edge/End Seal', detail: `Apply water-based leave-in on damp strands, seal ends/temples with light oil, and finish for ${selectedStylingMethod}.`, productUsed: findOwned('hair', /leave-in|mist|hair oil|sealant|heat protectant/i, /dye|relaxer/i), essential: false }
     ] : [],
     stylingGuide: { method: selectedStylingMethod, prepAndProtection: 'Do not apply heat without a dedicated heat protectant. Keep tension low around the hairline.', recommendedProducts: [], techniqueAndTakedown: 'Work in sections and remove styles gently; stop any style that causes pain or persistent tension.' },
-    skinRoutine: faceSelected ? [
-      { step: 'AM — cleanse gently (or rinse)', detail: 'Use a gentle cleanser only if needed; avoid scrubbing or stacking exfoliants.', productUsed: findOwned('skin', /cleanser|wash/i), essential: true },
-      { step: 'AM — moisturize and protect', detail: 'Apply a non-irritating moisturizer, then broad-spectrum SPF 30+ every morning. SPF is especially important when treating dark marks.', productUsed: `${findOwned('skin', /moisturizer|cream|lotion/i)}; sunscreen: ${findOwned('skin', /sunscreen|spf/i)}`, essential: true },
-      { step: 'PM — targeted treatment only if selected', detail: 'Introduce one targeted active at a time, follow its label, and do not combine multiple exfoliating or irritating actives in the same routine.', productUsed: findOwned('skin', /treatment|serum|retinoid|azelaic|niacinamide|benzoyl/i), essential: false }
-    ] : [],
-    bodyRoutine: bodySelected ? [
-      { step: 'Shower — gentle cleanse', detail: 'Use a mild body cleanser; avoid aggressive scrubbing, especially over irritated or inflamed areas.', productUsed: findOwned('body', /body wash|soap|cleanser/i), essential: true },
-      { step: 'After shower — moisturize', detail: 'Apply moisturizer to slightly damp skin. Use a targeted exfoliating lotion only for concerns it is designed to address and according to its label.', productUsed: findOwned('body', /lotion|cream|butter|moisturizer/i), essential: true }
-    ] : [],
+    skinRoutine,
+    bodyRoutine,
     proTreatments: [],
     missingProducts: []
   };
-  return result;
 }
 
 function buildFallbackShopRecs({ shoppingPrefs, profile, activeTriggers, checkInNote = "", inventory }) {
@@ -217,7 +234,8 @@ function buildFallbackShopRecs({ shoppingPrefs, profile, activeTriggers, checkIn
   const ctx = JSON.stringify({ profile, activeTriggers, checkInNote, focusLower }).toLowerCase();
 
   let targetDomain = 'all';
-  if (focusLower.includes('face') || focusLower.includes('skin')) targetDomain = 'skin';
+  if (focusLower.includes('all')) targetDomain = 'all';
+  else if (focusLower.includes('face') || focusLower.includes('skin')) targetDomain = 'skin';
   else if (focusLower.includes('body')) targetDomain = 'body';
   else if (focusLower.includes('hair') || focusLower.includes('wig') || focusLower.includes('braid') || focusLower.includes('curling') || focusLower.includes('roller')) targetDomain = 'hair';
 
@@ -468,7 +486,7 @@ Return JSON only:
       ? shoppingPrefs.stores.join(', ')
       : 'Any';
 
-    const systemInstructions = `Act as a cosmetology-informed textured-hair specialist, esthetician, and dermatologist-informed skincare educator with expertise in Black women's hair and melanin-rich skin. Do not claim to diagnose. Apply evidence-aware hair/scalp care: porosity and product buildup, relaxed/color-treated hair fragility, bond repair vs protein vs moisture, heat protection, traction prevention, and protective-style scalp hygiene. For melanin-rich skin prioritize barrier support, gentle hyperpigmentation care, and daily broad-spectrum SPF 30+. STRICT ROUTINE CONTRACT: first read the complete saved profile (hair texture, chemical/color history, hair issues/goals, face type/concerns, body concerns, sensitivities, preferences) AND the current/saved Check-In note, selected triggers, hair state, and styling method. Resolve overlapping signals and prioritize the user's actual stated concerns. First read profile.hairIssues + profile.hairGoals, profile.faceConcerns, and profile.bodyConcerns. Build a routine ONLY for domains with at least one selected concern (or a directly relevant active check-in trigger). Never create a generic hair, face, or body routine just to fill a section. For each selected concern, map each step to a specific need and explain the product's role, order, amount/application area, and frequency. Do not put shampoo in a conditioning step, moisturizer in an SPF step, perfume/deodorant in treatment steps, or one generic product into unrelated steps. If stash has no suitable item, say 'not in stash' and recommend a suitable product in missingProducts; do not pretend an unrelated stash item is suitable. Separate AM/PM and wash-day/styling routines. State which days to use actives and which products must not be layered in the same routine. Do not invent exact ingredient lists, clinical outcomes, or diagnoses. Pull from stash first only when category and purpose genuinely match. Do not repeat the names of owned stash products in routine step titles or details; refer to them generically as the matching product saved in My Stash. Owned products must not appear in missingProducts or be presented as purchases. Avoid ingredient conflicts and unnecessary duplicate actives; give AM/PM or alternating-day schedules for potentially irritating combinations. Never promise skin bleaching/lightening. Recommend the most suitable products for the user's selected concerns at [${stores}]. Price is secondary and must not act as a hard filter; prioritize suitability, evidence-informed performance, compatibility, and the user's hair/skin profile over the cheapest option. When comparable options exist, mention a good-value choice. CRITICAL SET RULE: if a routine requires a named brand system, include every still-missing member of that system in missingProducts, but do not repeat any member already owned in Stash. Complete owned-versus-missing set inventories belong in the Shop tab, not the routine display. ${lowEnergyMode ? 'Use a simplified version of the same relevant routine, not unrelated steps.' : 'Be specific and concise.'} Single-line JSON only:
+    const systemInstructions = `Act as an expert cosmetologist specializing in Black hair and a cosmetic chemist specializing in Black hair and melanin-rich skin chemistry, formulation compatibility, and active ingredient interactions. Do not claim to diagnose. Apply evidence-aware Black hair/scalp chemistry: porosity and mineral/product buildup, relaxed/color-treated/bleached hair disulfide bond fragility, bond repair vs hydrolyzed protein vs moisture balance, thermal silicone/polymer protection, traction prevention, and protective-style scalp hygiene. For melanin-rich skin prioritize barrier lipids, low-irritation hyperpigmentation care, and daily broad-spectrum SPF 30+. STRICT ROUTINE CONTRACT: read the complete saved profile AND the current/saved Check-In note, triggers, hair state, and styling method. Build a routine ONLY for domains with at least one selected concern or directly relevant check-in trigger. Never create a generic routine for an unselected domain. For each step, map it to a specific need and explain role, order, application area, frequency, and chemical compatibility (what layers well vs what must not be paired in the same session). Never assign shampoo to a conditioning/leave-in step, moisturizer to an SPF step, or an unrelated product to any step. Pull from Stash first ONLY when the item's category and chemistry genuinely match that step's role, and put the exact matching Stash product name in productUsed (e.g., "Product Name (From Stash)"). If Stash has no matching item for that role, set productUsed to "Not in your stash — see Store Pick below" and include the matched product in missingProducts. Every item in rootCauseInsights MUST explicitly tie the root cause to the exact routine step name and the exact productUsed (from Stash or missingProducts) that serves as the fix. Owned products must never appear in missingProducts. Recommend the most suitable products at [${stores}]. ${lowEnergyMode ? 'Use a simplified version of the same relevant routine, not unrelated steps.' : 'Be specific and concise.'} Single-line JSON only:
 {"climateImpact":"1 sentence","rootCauseInsights":[{"cause":"C","fix":"F"}],"hairAssessment":"1 sentence","skinAssessment":"1 sentence","hairRoutine":[{"step":"S","detail":"D","productUsed":"Stash item","essential":true}],"stylingGuide":{"method":"${selectedStylingMethod}","prepAndProtection":"Prep","recommendedProducts":[{"productType":"T","suggestion":"Item","howToUse":"Use"}],"techniqueAndTakedown":"Tip"},"skinRoutine":[{"step":"S","detail":"D","productUsed":"Stash item","essential":true}],"bodyRoutine":[{"step":"S","detail":"D","productUsed":"Stash item","essential":true}],"proTreatments":[{"provider":"Salon|Dermatologist|Esthetician","treatment":"T","why":"W","cadence":"C"}],"missingProducts":[{"name":"N","brand":"B","domain":"hair|skin|body","store":"S","reason":"R","estimatedPrice":"$12.99","priority":"essential|optional","forConcern":"selected concern","compatibilityNotes":"safe layering/use notes"}]}`;
 
     const userPrompt = `Note:${description || 'None'} Mode:${currentHairState} Style:${selectedStylingMethod} Check-in note:${effectiveCheckInNote || description || 'None'} Triggers:${effectiveTriggers.join(',') || 'None'} Saved check-in:${JSON.stringify(lastCheckIn || {})} Profile:${JSON.stringify(profile || {})} Weather:${JSON.stringify(weather || {})} Stash:${JSON.stringify((inventory || []).slice(0, 15))}`;
@@ -499,7 +517,7 @@ Return JSON only:
         const list = Array.isArray(arr) ? arr.filter(x => x && (x.step || x.detail)) : [];
         if (!list.length) return fbArr;
         return list.map((item, idx) => {
-          const def = fbArr[idx] || fbArr[0];
+          const def = fbArr[idx] || { step: 'Targeted care step', detail: 'Follow label directions.', productUsed: 'Not in your stash — see Store Pick below', essential: false };
           const prod = String(item.productUsed || '').trim();
           return {
             step: String(item.step || def.step).trim(),
@@ -517,7 +535,14 @@ Return JSON only:
         bodyRoutine: cleanSteps(parsed.bodyRoutine, fb.bodyRoutine),
         missingProducts: (Array.isArray(parsed.missingProducts) ? parsed.missingProducts : fb.missingProducts)
           .filter(item => {
-            const key = String(item && item.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            if (!item || !item.name) return false;
+            const dom = String(item.domain || '').toLowerCase();
+            if (!['hair', 'skin', 'body'].includes(dom)) return false;
+            const full = `${item.category || ''} ${item.name || ''}`.toLowerCase();
+            if (dom === 'hair' && /face cleanser|face moisturizer|face treatment|sunscreen|spf|tretinoin|retin-a|cerave|la roche-posay|body wash|bar soap|body lotion|body butter|body powder|deodorant|perfume/i.test(full)) return false;
+            if (dom === 'skin' && /shampoo|conditioner|hair oil|hair dye|hair gel|edge control|relaxer|oil sheen|olaplex|aunt jackie|body wash|bar soap|body butter|body powder|deodorant|perfume/i.test(full)) return false;
+            if (dom === 'body' && /shampoo|conditioner|hair dye|edge control|relaxer|oil sheen|olaplex|aunt jackie|face cleanser|face moisturizer|tretinoin|retin-a/i.test(full)) return false;
+            const key = String(item.name).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
             if (!key) return false;
             return !(inventory || []).some(owned => {
               const ownedKey = String(owned && owned.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -528,11 +553,11 @@ Return JSON only:
     };
 
     try {
-      const rawText = await callGroqChat(apiKey, primaryModel, messages, 0.25, 650, true);
+      const rawText = await callGroqChat(apiKey, primaryModel, messages, 0.25, 1400, true);
       return res.status(200).json({ result: normalizeRoutinePayload(parseJsonLoose(rawText)) });
     } catch (_) {
       try {
-        const rawText = await callGroqChat(apiKey, fallbackModel, messages, 0.25, 650, true);
+        const rawText = await callGroqChat(apiKey, fallbackModel, messages, 0.25, 1400, true);
         return res.status(200).json({ result: normalizeRoutinePayload(parseJsonLoose(rawText)) });
       } catch (__) {
         return res.status(200).json({
