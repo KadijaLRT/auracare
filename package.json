@@ -1,20 +1,12 @@
 {
   "name": "auracare-blank-onboarding",
-<<<<<<< HEAD
-  "version": "2.59.4",
-=======
-  "version": "2.62.0",
->>>>>>> 6ff2001c4986d5d89df0203ec6b89ef260853394
+  "version": "2.59.8",
   "private": true,
-  "description": "Evidence-informed Black hair, melanin-rich face and body care PWA with product-domain validation, ingredient-aware compatibility checks, personalized routines, and personal stash.",
+  "description": "Black hair and melanin-rich skin care PWA with collection-learned fragrance profiles, budget-capped scent recommendations, profile- and check-in-driven routines, verified product lookup, and personal stash",
   "scripts": {
     "dev": "vercel dev",
     "build": "echo 'Static PWA + Vercel serverless API ready'",
-<<<<<<< HEAD
     "test": "node --test"
-=======
-    "test": "node --test tests/*.test.cjs"
->>>>>>> 6ff2001c4986d5d89df0203ec6b89ef260853394
   },
   "dependencies": {
     "dotenv": "^16.4.7"
