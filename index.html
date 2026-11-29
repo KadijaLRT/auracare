@@ -10,7 +10,7 @@
  <meta name="theme-color" content="#FAF8F5" />
  <link rel="manifest" href="/manifest.json" />
  <link rel="apple-touch-icon" href="/icon.svg" />
- <title>AuraCare v2.60.2 — Collection-Learned Scent Profile</title>
+ <title>AuraCare v2.60.4 — Collection-Learned Scent Profile</title>
  <script src="https://cdn.tailwindcss.com"></script>
  <style>
  :root {
@@ -224,15 +224,18 @@
  </div>
 
  <div class="space-y-2">
- <div class="flex items-center justify-between px-1">
- <h3 class="text-sm font-bold">Owned Items (<span id="stashCount">0</span>)</h3>
- <div class="flex gap-1 text-xs">
- <button type="button" onclick="filterStash('all')" id="f-all" class="px-2.5 py-1 rounded-full bg-[#231F1D] text-white font-medium">All</button>
- <button type="button" onclick="filterStash('hair')" id="f-hair" class="px-2.5 py-1 rounded-full bg-white border border-[#DDD4C8]">Hair</button>
- <button type="button" onclick="filterStash('skin')" id="f-skin" class="px-2.5 py-1 rounded-full bg-white border border-[#DDD4C8]">Face</button>
- <button type="button" onclick="filterStash('body')" id="f-body" class="px-2.5 py-1 rounded-full bg-white border border-[#DDD4C8]">Body</button>
- <button type="button" onclick="filterStash('unclassified')" id="f-unclassified" class="px-2.5 py-1 rounded-full bg-white border border-[#DDD4C8]">Unclassified</button>
- </div>
+ <div class="card p-3 space-y-2 bg-[#FAF8F5]">
+   <div class="flex items-center justify-between">
+     <h3 class="text-sm font-bold">Owned Items (<span id="stashCount">0</span>)</h3>
+     <span id="stashSubTabSummary" class="text-[11px] font-semibold text-[#726862]">Showing All</span>
+   </div>
+   <div class="grid grid-cols-5 gap-1 text-[11px] font-semibold">
+     <button type="button" onclick="filterStash('all')" id="f-all" class="py-1.5 px-1.5 rounded-xl bg-[#231F1D] text-white text-center truncate">All</button>
+     <button type="button" onclick="filterStash('hair')" id="f-hair" class="py-1.5 px-1.5 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] text-center truncate">💇🏾‍♀️ Hair</button>
+     <button type="button" onclick="filterStash('skin')" id="f-skin" class="py-1.5 px-1.5 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] text-center truncate">✨ Face</button>
+     <button type="button" onclick="filterStash('body')" id="f-body" class="py-1.5 px-1.5 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] text-center truncate">🧴 Body</button>
+     <button type="button" onclick="filterStash('unclassified')" id="f-unclassified" class="py-1.5 px-1.5 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] text-center truncate">❓ Review</button>
+   </div>
  </div>
  <div id="stashList" class="space-y-2"></div>
  </div>
@@ -590,6 +593,7 @@
  lowEnergyMode: false,
  currentStep: 1,
  activeRoutineSubTab: "hair",
+ activeStashSubTab: "all",
  currentHairState: "Relaxed Hair (Out / Styled)",
  selectedStylingMethod: "None / Air Dry / Protective Set",
  profile: {
@@ -1400,7 +1404,7 @@
  body: JSON.stringify(payload)
  });
  const data = await resp.json().catch(() => ({}));
- if (!resp.ok || !data.result) throw new Error(data.error || "Failed to generate routine");
+ if (!resp.ok || !data.result) throw new Error(data.error || `HTTP ${resp.status} — missing routine result`);
  if (!pendingCheckinImage) clientApiCache.set(cacheKey, data.result);
  state.lastAIRoutine = data.result;
  saveState();
@@ -3249,11 +3253,44 @@
  }
 
  function filterStash(f) {
- currentStashFilter = f;
- ["all", "hair", "skin", "body", "unclassified"].forEach(k => {
- document.getElementById(`f-${k}`).className = k === f ? "px-2.5 py-1 rounded-full bg-[#231F1D] text-white font-medium" : "px-2.5 py-1 rounded-full bg-white border border-[#DDD4C8]";
- });
+ const valid = ["all", "hair", "skin", "body", "unclassified"].includes(f) ? f : "all";
+ currentStashFilter = valid;
+ state.activeStashSubTab = valid;
+ saveState();
+ syncStashSubTabUI();
  renderStash();
+ }
+
+ function syncStashSubTabUI() {
+ const inv = Array.isArray(state.inventory) ? state.inventory : [];
+ const counts = {
+   all: inv.length,
+   hair: inv.filter(i => i && i.domain === "hair").length,
+   skin: inv.filter(i => i && i.domain === "skin").length,
+   body: inv.filter(i => i && i.domain === "body").length,
+   unclassified: inv.filter(i => i && i.domain === "unclassified").length
+ };
+ const labels = {
+   all: `All (${counts.all})`,
+   hair: `💇🏾‍♀️ Hair (${counts.hair})`,
+   skin: `✨ Face (${counts.skin})`,
+   body: `🧴 Body (${counts.body})`,
+   unclassified: `❓ Review (${counts.unclassified})`
+ };
+ ["all", "hair", "skin", "body", "unclassified"].forEach(k => {
+   const btn = document.getElementById(`f-${k}`);
+   if (!btn) return;
+   btn.textContent = labels[k];
+   btn.className = k === currentStashFilter
+     ? "py-1.5 px-1.5 rounded-xl bg-[#231F1D] text-white text-center truncate"
+     : "py-1.5 px-1.5 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] text-center truncate";
+ });
+ const sumEl = document.getElementById("stashSubTabSummary");
+ if (sumEl) {
+   sumEl.textContent = currentStashFilter === "all"
+     ? `${counts.all} total item(s)`
+     : `${labels[currentStashFilter]} sub-tab`;
+ }
  }
 
  function scanExistingProductLabel(id) {
@@ -3323,10 +3360,20 @@
 
  function renderStash() {
  const list = document.getElementById("stashList");
- const items = currentStashFilter === "all" ? state.inventory : state.inventory.filter(i => i.domain === currentStashFilter);
- document.getElementById("stashCount").textContent = state.inventory.length;
+ const inv = Array.isArray(state.inventory) ? state.inventory : [];
+ if (state.activeStashSubTab && ["all", "hair", "skin", "body", "unclassified"].includes(state.activeStashSubTab)) {
+   currentStashFilter = state.activeStashSubTab;
+ }
+ const items = currentStashFilter === "all" ? inv : inv.filter(i => i.domain === currentStashFilter);
+ document.getElementById("stashCount").textContent = inv.length;
+ syncStashSubTabUI();
  if (!items.length) {
- list.innerHTML = `<div class="card p-4 text-xs text-[#726862]">Your stash is empty. Snap a product label photo or add an item (including homemade body powder) above.</div>`;
+ const emptyMsg = currentStashFilter === "all"
+   ? "Your stash is empty. Snap a product label photo or add an item (including homemade body powder) above."
+   : currentStashFilter === "unclassified"
+     ? "No unclassified items needing review right now."
+     : `No ${currentStashFilter === "skin" ? "Face / Skin" : currentStashFilter.charAt(0).toUpperCase() + currentStashFilter.slice(1)} items in your stash yet. Add one manually or scan a product label above.`;
+ list.innerHTML = `<div class="card p-4 text-xs text-[#726862]">${escapeAttr(emptyMsg)}</div>`;
  return;
  }
  list.innerHTML = items.map(i => {

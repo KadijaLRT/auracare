@@ -369,7 +369,12 @@ Return compact single-line JSON only:
 {"matched":true,"confidence":0.92,"name":"${safeQuery}","brand":"Brand Name","domain":"${existingDomain}","category":"${existingCategory}","keyIngredients":["Ingredient 1","Ingredient 2"],"safetyNote":"Concise chemistry/usage or scent note"}`;
 
       const formatProductNameResult = (rawText) => {
-        const result = parseJsonLoose(rawText);
+        let result = {};
+        try {
+          result = parseJsonLoose(rawText) || {};
+        } catch (_) {
+          result = {};
+        }
         const confidence = Math.max(0, Math.min(1, Number(result.confidence) || 0));
         const matched = result.matched === true && confidence >= 0.72;
         return {
