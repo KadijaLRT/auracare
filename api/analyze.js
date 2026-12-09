@@ -1,5 +1,5 @@
 async function callGroqChat(apiKey, model, messages, temperature = 0.2, max_tokens = 650, jsonMode = true) {
-  const safeMaxTokens = Math.min(Number(max_tokens) || 550, 650);
+  const safeMaxTokens = Math.min(Math.max(Number(max_tokens) || 650, 128), 2048);
   const baseBody = {
     model,
     temperature,
@@ -525,7 +525,7 @@ Return JSON only:
       ? shoppingPrefs.stores.join(', ')
       : 'Any';
 
-    const systemInstructions = `Act as an expert cosmetologist specializing in Black hair and a cosmetic chemist specializing in Black hair and melanin-rich skin chemistry, formulation compatibility, and active ingredient interactions. Do not claim to diagnose. Apply evidence-aware Black hair/scalp chemistry: porosity and mineral/product buildup, relaxed/color-treated/bleached hair disulfide bond fragility, bond repair vs hydrolyzed protein vs moisture balance, thermal silicone/polymer protection, traction prevention, and protective-style scalp hygiene. For melanin-rich skin prioritize barrier lipids, low-irritation hyperpigmentation care, and daily broad-spectrum SPF 30+. STRICT ROUTINE CONTRACT: read the complete saved profile AND the current/saved Check-In note, triggers, hair state, and styling method. Build a routine ONLY for domains with at least one selected concern or directly relevant check-in trigger. Never create a generic routine for an unselected domain. For each step, map it to a specific need and explain role, order, application area, frequency, and chemical compatibility (what layers well vs what must not be paired in the same session). Never assign shampoo to a conditioning/leave-in step, moisturizer to an SPF step, or an unrelated product to any step. Pull from Stash first ONLY when the item's category and chemistry genuinely match that step's role, and put the exact matching Stash product name in productUsed (e.g., "Product Name (From Stash)"). If Stash has no matching item for that role, set productUsed to "Not in your stash — see Store Pick below" and include the matched product in missingProducts. Every item in rootCauseInsights MUST explicitly tie the root cause to the exact routine step name and the exact productUsed (from Stash or missingProducts) that serves as the fix. Owned products must never appear in missingProducts. Recommend the most suitable products at [${stores}]. ${lowEnergyMode ? 'Use a simplified version of the same relevant routine, not unrelated steps.' : 'Be specific and concise.'} Single-line JSON only:
+    const systemInstructions = `Act as an expert cosmetologist specializing in Black hair and a cosmetic chemist specializing in Black hair and melanin-rich skin chemistry, formulation compatibility, and active ingredient interactions. Do not claim to diagnose. Apply evidence-aware Black hair/scalp chemistry: porosity and mineral/product buildup, relaxed/color-treated/bleached hair disulfide bond fragility, bond repair vs hydrolyzed protein vs moisture balance, thermal silicone/polymer protection, traction prevention, and protective-style scalp hygiene. For melanin-rich skin prioritize barrier lipids, low-irritation hyperpigmentation care, and daily broad-spectrum SPF 30+. STRICT ROUTINE CONTRACT: read the complete saved profile AND the current/saved Check-In note, triggers, hair state, and styling method. Build a routine ONLY for domains with at least one selected concern or directly relevant check-in trigger. Never create a generic routine for an unselected domain. For each step, map it to a specific need and explain role, order, application area, frequency, and chemical compatibility (what layers well vs what must not be paired in the same session). Never assign shampoo to a conditioning/leave-in step, moisturizer to an SPF step, or an unrelated product to any step. Inspect each Stash product's productFunction, category, domain, and roleVerified fields first. Pull from Stash ONLY when roleVerified is true and the product's known productFunction genuinely matches that step's exact purpose, and put the exact matching Stash product name in productUsed (e.g., "Product Name (From Stash)"). If Stash has no matching item for that role, set productUsed to "Not in your stash — see Store Pick below" and include the matched product in missingProducts. Every item in rootCauseInsights MUST explicitly tie the root cause to the exact routine step name and the exact productUsed (from Stash or missingProducts) that serves as the fix. Owned products must never appear in missingProducts. Recommend the most suitable products at [${stores}]. ${lowEnergyMode ? 'Use a simplified version of the same relevant routine, not unrelated steps.' : 'Be specific and concise.'} Single-line JSON only:
 {"climateImpact":"1 sentence","rootCauseInsights":[{"cause":"C","fix":"F"}],"hairAssessment":"1 sentence","skinAssessment":"1 sentence","hairRoutine":[{"step":"S","detail":"D","productUsed":"Stash item","essential":true}],"stylingGuide":{"method":"${selectedStylingMethod}","prepAndProtection":"Prep","recommendedProducts":[{"productType":"T","suggestion":"Item","howToUse":"Use"}],"techniqueAndTakedown":"Tip"},"skinRoutine":[{"step":"S","detail":"D","productUsed":"Stash item","essential":true}],"bodyRoutine":[{"step":"S","detail":"D","productUsed":"Stash item","essential":true}],"proTreatments":[{"provider":"Salon|Dermatologist|Esthetician","treatment":"T","why":"W","cadence":"C"}],"missingProducts":[{"name":"N","brand":"B","domain":"hair|skin|body","store":"S","reason":"R","estimatedPrice":"$12.99","priority":"essential|optional","forConcern":"selected concern","compatibilityNotes":"safe layering/use notes"}]}`;
 
     const userPrompt = `Note:${description || 'None'} Mode:${currentHairState} Style:${selectedStylingMethod} Check-in note:${effectiveCheckInNote || description || 'None'} Triggers:${effectiveTriggers.join(',') || 'None'} Saved check-in:${JSON.stringify(lastCheckIn || {})} Profile:${JSON.stringify(profile || {})} Weather:${JSON.stringify(weather || {})} Stash:${JSON.stringify((inventory || []).slice(0, 15))}`;
@@ -591,16 +591,23 @@ Return JSON only:
       };
     };
 
+    let lastAiErr = '';
     try {
       const rawText = await callGroqChat(apiKey, primaryModel, messages, 0.25, 1400, true);
-      return res.status(200).json({ result: normalizeRoutinePayload(parseJsonLoose(rawText)) });
-    } catch (_) {
+      const normalized = normalizeRoutinePayload(parseJsonLoose(rawText));
+      return res.status(200).json({ result: { ...normalized, _isFallback: false, aiSource: 'groq' } });
+    } catch (err1) {
+      lastAiErr = err1 && err1.message ? err1.message : 'Primary AI model failed';
       try {
         const rawText = await callGroqChat(apiKey, fallbackModel, messages, 0.25, 1400, true);
-        return res.status(200).json({ result: normalizeRoutinePayload(parseJsonLoose(rawText)) });
-      } catch (__) {
+        const normalized = normalizeRoutinePayload(parseJsonLoose(rawText));
+        return res.status(200).json({ result: { ...normalized, _isFallback: false, aiSource: 'groq-fallback-model' } });
+      } catch (err2) {
+        lastAiErr = err2 && err2.message ? err2.message : lastAiErr;
         return res.status(200).json({
-          result: buildFallbackRoutine({ currentHairState, selectedStylingMethod, weather, activeTriggers: effectiveTriggers, checkInNote: effectiveCheckInNote, profile, inventory })
+          result: buildFallbackRoutine({ currentHairState, selectedStylingMethod, weather, activeTriggers: effectiveTriggers, checkInNote: effectiveCheckInNote, profile, inventory }),
+          aiSource: 'local-fallback',
+          aiError: lastAiErr
         });
       }
     }

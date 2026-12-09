@@ -75,6 +75,93 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  "Other"
  ];
 
+
+    const PRODUCT_FUNCTION_SPECS = [
+      // HAIR FUNCTIONS
+      { role: "hair_chelating_cleanse", domain: "hair", category: "Clarifying / Chelating Shampoo", label: "Chelating / Clarifying Scalp Cleanser", fnSummary: "Removes hard-water minerals (calcium/magnesium) and heavy styling buildup to reset hair/scalp pH.", regex: /\b(chelating|clarifying|detox shampoo|build[- ]?up|hard water|apple cider|malibu c)\b/i, exclude: /conditioner(?!.*shampoo)|leave[- ]?in|oil|gel|mousse/i },
+      { role: "hair_cleanse", domain: "hair", category: "Shampoo", label: "Gentle Scalp & Hair Cleanser (Shampoo)", fnSummary: "Cleanses scalp sebum and debris without stripping moisture from textured or chemically treated strands.", regex: /\b(shampoo|co[- ]?wash|cleansing cream|scalp wash|micellar scalp)\b/i, exclude: /conditioner(?!.*shampoo)|leave[- ]?in|oil|gel|mousse|dye|relaxer/i },
+      { role: "hair_bond_protein", domain: "hair", category: "Bond Repair", label: "Disulfide Bond Builder / Protein Strengthener", fnSummary: "Rebuilds weakened disulfide/hydrogen bonds and reinforces fragile cuticles along relaxed, colored, or high-manipulation zones.", regex: /\b(bond|olaplex|k18|aphogee|protein|keratin|restructurizer|amino|strengthening treatment|epres)\b/i, exclude: /shampoo|conditioner|dye|relaxer|gel|edge/i },
+      { role: "hair_deep_condition", domain: "hair", category: "Deep Conditioner", label: "Deep Conditioning & Slip Masque", fnSummary: "Penetrates the hair shaft with humectants and fatty alcohols to restore elasticity, softness, and detangling slip.", regex: /\b(deep condition|masque|hair mask|intensive moisture|steam mask|treatment mask)\b/i, exclude: /shampoo|leave[- ]?in|gel|edge|dye|relaxer/i },
+      { role: "hair_condition", domain: "hair", category: "Conditioner", label: "Rinse-Out Moisture & Detangling Conditioner", fnSummary: "Smooths the cuticle, lowers wet combing friction, and restores pH balance after shampooing.", regex: /\b(conditioner|detangler|knot on my watch|slip)\b/i, exclude: /shampoo|leave[- ]?in|deep condition|gel|edge|dye|relaxer/i },
+      { role: "hair_heat_protect", domain: "hair", category: "Heat Protectant", label: "Thermal Heat Protectant", fnSummary: "Forms a heat-buffering silicone/polymer film to shield strands from thermal scorching during blow-drying, pressing, or curling.", regex: /\b(heat protect|thermal|blowout|silk press|flat iron|press|shield|beyond the zone|chi 44|tresemm[eé].*heat|kenra.*blow)\b/i, exclude: /shampoo|conditioner|dye|relaxer/i },
+      { role: "hair_leave_in", domain: "hair", category: "Leave-In / Mist", label: "Water-Based Leave-In Hydration / Mist", fnSummary: "Delivers lightweight water-based humectants and slip to keep strands and under-wig/braid hair hydrated between wash days.", regex: /\b(leave[- ]?in|hydrating mist|braid spray|refresher spray|daily moisturizer|hair milk|moisture milk)\b/i, exclude: /shampoo|conditioner(?!.*leave)|gel|edge|dye|relaxer/i },
+      { role: "hair_seal_oil", domain: "hair", category: "Hair Oil / Sealant", label: "Lipid Sealant / Scalp & End Oil", fnSummary: "Seals moisture into damp ends and temples and reduces mechanical friction without replacing water-based hydration.", regex: /\b(hair oil|scalp oil|rosemary.*oil|castor|jojoba|argan|almond oil|serum|gloss|sealant|oil sheen)\b/i, exclude: /shampoo|conditioner|body oil|cleansing oil|makeup/i },
+      { role: "hair_styler", domain: "hair", category: "Setting Mousse / Foam / Lotion", label: "Roller-Set / Curl Definition & Hold Styler", fnSummary: "Provides flexible polymer hold and frizz resistance for roller sets, twist-outs, braid-outs, or edge smoothing.", regex: /\b(mousse|setting foam|setting lotion|wrap lotion|curl defining|custard|gel|edge control|wax|pomade|lotta\s*body|nairobi|eco style|mielle.*mousse)\b/i, exclude: /shampoo|conditioner|body wash|shower gel/i },
+      { role: "hair_wig_scalp", domain: "hair", category: "Wig / Braid Scalp & Edge Care", label: "Protective-Style Scalp & Edge Care", fnSummary: "Soothes and refreshes the scalp and hairline under wigs or braids without heavy pore-clogging buildup.", regex: /\b(wig|braid.*scalp|edge.*serum|temple|scalp soothe|no[- ]?rinse scalp|lace)\b/i, exclude: /dye|relaxer/i },
+
+      // FACE / SKIN FUNCTIONS
+      { role: "skin_cleanse", domain: "skin", category: "Face Cleanser", label: "pH-Balanced Facial Cleanser", fnSummary: "Removes sunscreen, excess sebum, and surface debris while keeping the facial stratum corneum barrier intact.", regex: /\b(face cleanser|facial cleanser|face wash|cleansing balm|micellar|foaming cleanser|hydrating cleanser|makeup melting)\b/i, exclude: /body wash|shampoo|moisturizer|sunscreen|spf|serum/i },
+      { role: "skin_treatment", domain: "skin", category: "Face Treatment", label: "Targeted Facial Active / Serum", fnSummary: "Targets hyperpigmentation, acne, or dehydration using concentrated actives (requires proper AM/PM spacing).", regex: /\b(face treatment|facial serum|serum|azelaic|niacinamide|alpha arbutin|tranexamic|vitamin c|ascorbic|retinol|tretinoin|retin-a|adapalene|salicylic|glycolic|lactic|mandelic|benzoyl peroxide|hyaluronic|centella|toner|essence)\b/i, exclude: /shampoo|conditioner|body wash|body lotion|sunscreen|spf/i },
+      { role: "skin_moisturize", domain: "skin", category: "Face Moisturizer", label: "Facial Barrier Moisturizer", fnSummary: "Replenishes ceramides, humectants, and emollients to prevent transepidermal water loss on facial skin.", regex: /\b(face moisturizer|facial moisturizer|face cream|gel[- ]?cream|water cream|barrier cream|night cream|daily moisturizing lotion.*face|cerave.*pm|cerave.*moisturizing cream)\b/i, exclude: /shampoo|conditioner|body wash|body lotion|sunscreen|spf/i },
+      { role: "skin_spf", domain: "skin", category: "Sunscreen", label: "Broad-Spectrum Facial Sunscreen (SPF 30+)", fnSummary: "Blocks UVA/UVB rays to protect the skin barrier and prevent UV-triggered darkening of hyperpigmentation.", regex: /\b(sunscreen|sunblock|spf\s*\d+|uv\s*shield|black girl sunscreen|invisible shield|eltamd|supergoop)\b/i, exclude: /shampoo|conditioner|body wash/i },
+
+      // BODY FUNCTIONS
+      { role: "body_cleanse", domain: "body", category: "Body Wash / Bar Soap", label: "Body Cleanser / Moisturizing Bar", fnSummary: "Cleanses body sweat and buildup without harsh alkaline lipid stripping.", regex: /\b(body wash|shower gel|bar soap|cleansing bar|body cleanser|dove.*bar|oatmeal soap|castile)\b/i, exclude: /shampoo|face wash|facial|body lotion|body butter|body oil|powder|deodorant|perfume/i },
+      { role: "body_exfoliate_treat", domain: "body", category: "Body Scrub / Exfoliant", label: "Body Exfoliant / KP & Ingrown Treatment", fnSummary: "Loosens keratin plugs (KP), ingrown hairs, and rough texture using gentle chemical (AHA/BHA/urea) or physical exfoliation.", regex: /\b(body scrub|exfoliat|kp bump|amlactin|lactic.*body|salicylic.*body|glycolic.*body|urea.*body|ingrown|tend skin|tree hut)\b/i, exclude: /shampoo|facial|face/i },
+      { role: "body_moisturize", domain: "body", category: "Body Lotion / Cream", label: "Damp-Skin Body Hydrator (Lotion / Cream)", fnSummary: "Binds water into the body stratum corneum right after showering to prevent dryness and ashiness.", regex: /\b(body lotion|body cream|body milk|moisturizing lotion|eucerin|lubriderm|vaseline.*lotion|jergens|aveeno.*lotion)\b/i, exclude: /shampoo|face|facial|body wash|shower gel|powder|deodorant|perfume/i },
+      { role: "body_seal_oil_butter", domain: "body", category: "Body Oil", label: "Occlusive Body Oil / Whipped Butter Seal", fnSummary: "Seals moisture over elbows, knees, heels, and dry areas to prevent transepidermal water loss.", regex: /\b(body oil|body butter|shea butter|cocoa butter|mango butter|whipped butter|palmer'?s.*oil|bio-oil|neutrogena.*body oil)\b/i, exclude: /hair oil|shampoo|face|facial|body wash|powder/i },
+      { role: "body_powder", domain: "body", category: "Body Powder / Dusting Powder", label: "Breathable Friction & Moisture Dusting Powder", fnSummary: "Absorbs excess sweat and reduces skin-on-skin chafing in high-friction zones after moisturizer dries.", regex: /\b(body powder|dusting powder|talc[- ]?free powder|arrowroot|cornstarch.*powder|chafing powder)\b/i, exclude: /face powder|setting powder|shampoo/i },
+      { role: "body_deodorant", domain: "body", category: "Deodorant", label: "Underarm Odor & Sweat Control", fnSummary: "Neutralizes underarm odor bacteria or manages perspiration on clean, dry skin.", regex: /\b(deodorant|antiperspirant|lum[eē]|native|secret|degree|dove.*deodorant)\b/i, exclude: /perfume|body mist|shampoo|lotion/i },
+      { role: "body_fragrance", domain: "body", category: "Perfume / Scents", label: "Personal Fragrance / Scent Layering", fnSummary: "Adds personal scent projection on pulse points or clothing (never applied to irritated or broken skin).", regex: /\b(perfume|eau de parfum|eau de toilette|edp|edt|cologne|body mist|fragrance mist|fragrance oil|attar|rollerball|parfum)\b/i, exclude: /shampoo|conditioner|body wash|deodorant/i }
+    ];
+
+    function classifyProductIdentity(item) {
+      if (!item || typeof item !== "object") {
+        return { domain: "unclassified", category: "Unclassified / Needs Review", verifiedRole: "unverified_role", productFunction: "Unknown product — review domain and category before assigning to any routine.", roleVerified: false };
+      }
+      const rawDomain = String(item.domain || "").toLowerCase().trim();
+      const rawCat = String(item.category || "").trim();
+      const corpus = `${rawCat} ${item.brand || ""} ${item.name || ""} ${item.fullIngredients || ""} ${item.notes || ""}`.trim();
+
+      if (["hair", "skin", "body"].includes(rawDomain) && rawCat && !/^(other|unclassified)/i.test(rawCat)) {
+        const byCat = PRODUCT_FUNCTION_SPECS.find(s => s.domain === rawDomain && s.category.toLowerCase() === rawCat.toLowerCase());
+        if (byCat) {
+          return {
+            domain: rawDomain,
+            category: byCat.category,
+            verifiedRole: byCat.role,
+            productFunction: `${byCat.label}: ${byCat.fnSummary}`,
+            roleVerified: true
+          };
+        }
+      }
+
+      const candidates = ["hair", "skin", "body"].includes(rawDomain)
+        ? PRODUCT_FUNCTION_SPECS.filter(s => s.domain === rawDomain)
+        : PRODUCT_FUNCTION_SPECS;
+
+      for (const spec of candidates) {
+        if (spec.exclude && spec.exclude.test(corpus)) continue;
+        if (spec.regex.test(corpus)) {
+          return {
+            domain: spec.domain,
+            category: spec.category,
+            verifiedRole: spec.role,
+            productFunction: `${spec.label}: ${spec.fnSummary}`,
+            roleVerified: true
+          };
+        }
+      }
+
+      if (["hair", "skin", "body"].includes(rawDomain) && rawCat && !/^(other|unclassified)/i.test(rawCat)) {
+        return {
+          domain: rawDomain,
+          category: rawCat,
+          verifiedRole: `${rawDomain}_custom_${rawCat.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
+          productFunction: `${rawCat} (${rawDomain === "skin" ? "Face" : rawDomain}): User-classified product role.`,
+          roleVerified: true
+        };
+      }
+
+      return {
+        domain: ["hair", "skin", "body"].includes(rawDomain) ? rawDomain : "unclassified",
+        category: rawCat && !/^other$/i.test(rawCat) ? rawCat : "Unclassified / Needs Review",
+        verifiedRole: "unverified_role",
+        productFunction: "Function unverified — scan back label, run Lookup, or select a specific category before routine use.",
+        roleVerified: false
+      };
+    }
+
  function createBlankState() {
  return {
  lowEnergyMode: false,
@@ -121,7 +208,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  profile: mergedProfile,
  shoppingPrefs: mergedShop,
  activeTriggers: Array.isArray(raw.activeTriggers) ? raw.activeTriggers : [],
- inventory: Array.isArray(raw.inventory) ? raw.inventory.map(item => ({ ...item, entryMethods: Array.isArray(item.entryMethods) ? item.entryMethods : (item.entryMethod ? [item.entryMethod] : []) })) : [],
+ inventory: Array.isArray(raw.inventory) ? raw.inventory.map(item => { const cls = classifyProductIdentity(item); return { ...item, domain: cls.domain, category: cls.category, verifiedRole: cls.verifiedRole, productFunction: cls.productFunction, roleVerified: cls.roleVerified, entryMethods: Array.isArray(item.entryMethods) ? item.entryMethods : (item.entryMethod ? [item.entryMethod] : []) }; }) : [],
  weather: { ...base.weather, ...(raw.weather && typeof raw.weather === "object" ? raw.weather : {}) },
  shopRecommendations: Array.isArray(raw.shopRecommendations) ? raw.shopRecommendations : []
  };
@@ -763,6 +850,9 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  category: String(i.category || "").slice(0, 60),
  domain: String(i.domain || "").slice(0, 12),
  brand: String(i.brand || "").slice(0, 60),
+ verifiedRole: String(i.verifiedRole || classifyProductIdentity(i).verifiedRole),
+ productFunction: String(i.productFunction || classifyProductIdentity(i).productFunction).slice(0, 220),
+ roleVerified: Boolean(i.roleVerified ?? classifyProductIdentity(i).roleVerified),
  fullIngredients: String(i.fullIngredients || "").slice(0, 400),
  ingredientsVerified: Boolean(i.ingredientsVerified),
  notes: String(i.notes || "").slice(0, 220),
@@ -903,7 +993,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  saveState();
  renderAIRoutine(data.result);
  setCheckinSubView("routines");
- status.classList.add("hidden");
+ if (data.aiError) { status.textContent = `Using profile & stash routine plan (${data.aiError}).`; status.classList.remove("hidden"); } else { status.classList.add("hidden"); }
  } catch (err) {
  const fallbackRes = buildLocalCheckinFallback();
  state.lastAIRoutine = fallbackRes;
@@ -1675,15 +1765,18 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       const faceSelected = faceConcerns.length > 0 || Boolean(p.faceType) || /skin|face|acne|break.?out|pimple|blemish|pigment|barrier|forehead|cheek|complexion|dark spot|dry patch|redness|dull/.test(triggerText);
       const bodySelected = bodyConcerns.length > 0 || (p.bodyCleansePref || []).length > 0 || (p.bodyMoisturePref || []).length > 0 || /body|chaf|friction|kp|ingrown|arms|legs|rough skin|body bump|ashy|elbow|knee|heel/.test(triggerText);
 
-      // Strict domain + category product matcher — never crosses domains, never uses "unclassified", and requires explicit category/role fit
-      const findDomainProduct = (domain, categoryRegex, excludeRegex = null) => {
+      // Strict domain + verified product-function matcher — only assigns a product when its identity & function are known and fit the step
+      const findDomainProduct = (domain, categoryRegex, excludeRegex = null, allowedRoles = null) => {
         const domainItems = inv.filter(x => x && x.name && String(x.domain || '').toLowerCase() === domain);
         if (!domainItems.length) return null;
         const hit = domainItems.find(x => {
-          const cat = String(x.category || '').trim();
-          const full = `${cat} ${x.name || ''}`;
+          const cls = x.verifiedRole ? x : classifyProductIdentity(x);
+          if (!cls.roleVerified || cls.verifiedRole === 'unverified_role') return false;
+          const cat = String(cls.category || x.category || '').trim();
+          const full = `${cat} ${cls.productFunction || ''} ${x.name || ''}`;
           if (!cat || /other|unclassified/i.test(cat)) return false;
           if (excludeRegex && excludeRegex.test(full)) return false;
+          if (Array.isArray(allowedRoles) && allowedRoles.length && allowedRoles.includes(cls.verifiedRole)) return true;
           return categoryRegex.test(cat) || categoryRegex.test(full);
         });
         return hit ? `${hit.name} (From Stash)` : null;
@@ -1711,8 +1804,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         const isProtective = /wig|braid|cornrow|weave|twist|loc/.test(String(checkinContext.hairState) + ' ' + hairText);
 
         const cleanseProd = hasScalpBuildup
-          ? (findDomainProduct('hair', /clarifying|chelating|shampoo|wig.*scalp/i, /conditioner(?!.*shampoo)|dye|relaxer/i) || findDomainProduct('hair', /shampoo/i))
-          : findDomainProduct('hair', /shampoo|cleanser/i, /conditioner(?!.*shampoo)|dye|relaxer/i);
+          ? (findDomainProduct('hair', /clarifying|chelating|shampoo|wig.*scalp/i, /conditioner(?!.*shampoo)|dye|relaxer/i, ['hair_chelating_cleanse', 'hair_cleanse', 'hair_wig_scalp']) || findDomainProduct('hair', /shampoo/i, /conditioner(?!.*shampoo)|dye|relaxer/i, ['hair_cleanse', 'hair_chelating_cleanse']))
+          : findDomainProduct('hair', /shampoo|cleanser/i, /conditioner(?!.*shampoo)|dye|relaxer/i, ['hair_cleanse', 'hair_chelating_cleanse']);
         hairRoutine.push(step(
           hasScalpBuildup ? 'Wash Day Step 1: Chelating / Scalp Cleanse' : 'Wash Day Step 1: Gentle Sulfate-Free Cleanse',
           hasScalpBuildup
@@ -1723,7 +1816,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         ));
 
         if (hasBreakage || isRelaxedOrColored) {
-          const bondOrProteinProd = findDomainProduct('hair', /bond repair|protein treatment/i, /dye|relaxer/i);
+          const bondOrProteinProd = findDomainProduct('hair', /bond repair|protein treatment/i, /dye|relaxer/i, ['hair_bond_protein']);
           hairRoutine.push(step(
             'Wash Day Step 2: Bond Repair / Strengthening Treatment',
             'Apply bond builder or mild protein treatment evenly from mid-lengths to fragile temple/line-of-demarcation zones per label timing before deep conditioning.',
@@ -1732,7 +1825,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           ));
         }
 
-        const condProd = findDomainProduct('hair', /deep conditioner|conditioner/i, /shampoo|leave-in|dye|relaxer/i);
+        const condProd = findDomainProduct('hair', /deep conditioner|conditioner/i, /shampoo|leave-in|dye|relaxer/i, ['hair_deep_condition', 'hair_condition']);
         hairRoutine.push(step(
           'Wash Day Step 3: Moisture & Slip Conditioning',
           'Coat strands with conditioner or deep conditioner, detangle gently from ends to roots in sections, and rinse cool-to-lukewarm to seal the cuticle.',
@@ -1740,18 +1833,18 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           true
         ));
 
-        const leaveInProd = findDomainProduct('hair', /leave-in|mist|moisturizer/i, /shampoo|conditioner(?!.*leave)|dye|relaxer/i);
+        const leaveInProd = findDomainProduct('hair', /leave-in|mist|moisturizer/i, /shampoo|conditioner(?!.*leave)|dye|relaxer/i, ['hair_leave_in']);
         hairRoutine.push(step(
           'Post-Wash Step 4: Leave-In Hydration & Edge/End Seal',
           isProtective
             ? 'Mist braids/under-wig hair lightly with water-based leave-in and apply a drop of lightweight oil to fragile temples without heavy buildup.'
             : 'Work a dime-sized amount of leave-in through damp hair, then seal ends and temples with a light oil or sealant.',
-          leaveInProd || findDomainProduct('hair', /hair oil|sealant/i),
+          leaveInProd || findDomainProduct('hair', /hair oil|sealant/i, /shampoo|conditioner|dye|relaxer/i, ['hair_seal_oil']),
           false
         ));
 
         if (usesHeat) {
-          const heatProd = findDomainProduct('hair', /heat protectant/i, /dye|relaxer/i);
+          const heatProd = findDomainProduct('hair', /heat protectant/i, /dye|relaxer/i, ['hair_heat_protect']);
           hairRoutine.push(step(
             'Styling Step 5: Thermal Heat Protection',
             `Apply a dedicated heat protectant evenly to each section before using ${checkinContext.stylingMethod}. Never substitute raw oil or water-based leave-in for thermal protection.`,
@@ -1759,7 +1852,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
             true
           ));
         } else {
-          const stylerProd = findDomainProduct('hair', /setting mousse|foam|lotion|hair gel|edge control|oil sheen/i, /dye|relaxer/i);
+          const stylerProd = findDomainProduct('hair', /setting mousse|foam|lotion|hair gel|edge control|oil sheen/i, /dye|relaxer/i, ['hair_styler', 'hair_wig_scalp']);
           hairRoutine.push(step(
             'Styling Step 5: Set & Finish',
             `Apply lightweight styler suited to ${checkinContext.stylingMethod} in clean sections and let set completely before separating.`,
@@ -1777,7 +1870,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         const hasPigment = /dark spot|hyperpigmentation|uneven tone|dullness/.test(skinText + ' ' + triggerText);
         const hasDryBarrier = /dry|dehydrat|tight|redness|barrier|sensitive|reactive|eczema/.test(skinText + ' ' + triggerText);
 
-        const faceCleanseProd = findDomainProduct('skin', /face cleanser|cleanser/i, /moisturizer|cream|lotion|sunscreen|spf|serum|treatment/i);
+        const faceCleanseProd = findDomainProduct('skin', /face cleanser|cleanser/i, /moisturizer|cream|lotion|sunscreen|spf|serum|treatment/i, ['skin_cleanse']);
         skinRoutine.push(step(
           'AM & PM Step 1: Gentle Barrier-Safe Cleanse',
           hasDryBarrier
@@ -1787,7 +1880,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           true
         ));
 
-        const faceMoistProd = findDomainProduct('skin', /face moisturizer|moisturizer/i, /cleanser|wash|sunscreen|spf|serum|treatment/i);
+        const faceMoistProd = findDomainProduct('skin', /face moisturizer|moisturizer/i, /cleanser|wash|sunscreen|spf|serum|treatment/i, ['skin_moisturize']);
         skinRoutine.push(step(
           'AM Step 2: Barrier Moisturizer (Distinct from SPF)',
           hasDryBarrier
@@ -1797,7 +1890,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           true
         ));
 
-        const spfProd = findDomainProduct('skin', /sunscreen|spf/i, /cleanser|wash|moisturizer|cream|serum|treatment/i);
+        const spfProd = findDomainProduct('skin', /sunscreen|spf/i, /cleanser|wash|moisturizer|cream|serum|treatment/i, ['skin_spf']);
         skinRoutine.push(step(
           'AM Step 3: Broad-Spectrum SPF 30+ Protection',
           hasPigment
@@ -1808,7 +1901,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         ));
 
         if (hasAcne || hasPigment || hasDryBarrier) {
-          const faceTreatProd = findDomainProduct('skin', /face treatment|serum/i, /cleanser|wash|sunscreen|spf|moisturizer|cream/i);
+          const faceTreatProd = findDomainProduct('skin', /face treatment|serum/i, /cleanser|wash|sunscreen|spf|moisturizer|cream/i, ['skin_treatment']);
           let treatDetail = 'PM: Apply 2–3 drops of a targeted treatment serum onto clean, dry skin, then follow with moisturizer.';
           if (hasPigment && hasAcne) {
             treatDetail = 'PM Treatment & Recovery: Apply one targeted active (such as azelaic acid or niacinamide) on clean skin, then seal with moisturizer. Do not stack multiple harsh acids or retinoids on the same night.';
@@ -1840,8 +1933,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         const hasDryRough = /dry|ashy|rough|elbow|knee|heel|eczema|butter|oil|layering/.test(bodyText + ' ' + triggerText);
 
         const bodyCleanseProd = hasBodyAcne
-          ? (findDomainProduct('body', /body wash|bar soap|body scrub|exfoliant/i, /lotion|cream|butter|oil|powder|deodorant|perfume/i) || findDomainProduct('body', /body wash|bar soap/i, /lotion|cream|butter|oil|powder|deodorant|perfume/i))
-          : findDomainProduct('body', /body wash|bar soap/i, /lotion|cream|butter|oil|powder|deodorant|perfume/i);
+          ? (findDomainProduct('body', /body wash|bar soap|body scrub|exfoliant/i, /lotion|cream|butter|oil|powder|deodorant|perfume/i, ['body_cleanse', 'body_exfoliate_treat']) || findDomainProduct('body', /body wash|bar soap/i, /lotion|cream|butter|oil|powder|deodorant|perfume/i, ['body_cleanse']))
+          : findDomainProduct('body', /body wash|bar soap/i, /lotion|cream|butter|oil|powder|deodorant|perfume/i, ['body_cleanse']);
         bodyRoutine.push(step(
           'Shower Step 1: Gentle pH-Balanced Body Cleanse',
           hasBodyAcne
@@ -1852,7 +1945,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         ));
 
         if (hasKP || hasIngrowns || hasBodyAcne || hasBodyDarkMarks) {
-          const targetedBodyProd = findDomainProduct('body', /body scrub|exfoliant|body lotion|cream/i);
+          const targetedBodyProd = findDomainProduct('body', /body scrub|exfoliant|body lotion|cream/i, /wash|soap|powder|deodorant|perfume/i, ['body_exfoliate_treat']);
           let bodyTreatDetail = 'Apply targeted body treatment to affected areas on clean, dry skin per label directions.';
           if (hasKP) {
             bodyTreatDetail = 'For Keratosis Pilaris (KP): Apply a lactic acid, glycolic acid, or urea exfoliating body lotion/treatment onto dry bumpy arms/thighs 3–4x weekly—avoid harsh physical scrubbing that triggers dark marks.';
@@ -1871,7 +1964,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           ));
         }
 
-        const bodyMoistProd = findDomainProduct('body', /body lotion|cream|body butter/i, /wash|soap|scrub|powder|deodorant|perfume/i);
+        const bodyMoistProd = findDomainProduct('body', /body lotion|cream|body butter/i, /wash|soap|scrub|powder|deodorant|perfume/i, ['body_moisturize']);
         bodyRoutine.push(step(
           'Post-Shower Step 3: Damp-Skin Body Moisturizer',
           'Within 3 minutes of patting dry, apply body lotion or cream onto slightly damp skin to trap water in the stratum corneum.',
@@ -1880,7 +1973,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         ));
 
         if (hasDryRough) {
-          const bodySealProd = findDomainProduct('body', /body oil|body butter/i, /wash|soap|scrub|powder|deodorant|perfume/i);
+          const bodySealProd = findDomainProduct('body', /body oil|body butter/i, /wash|soap|scrub|powder|deodorant|perfume/i, ['body_seal_oil_butter']);
           bodyRoutine.push(step(
             'Post-Shower Step 4: Body Oil / Butter Occlusive Seal',
             'Layer body oil or whipped body butter over elbows, knees, heels, and dry areas to prevent ashiness and transepidermal water loss.',
@@ -1890,7 +1983,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         }
 
         if (hasChafing || /powder/.test(bodyText)) {
-          const bodyPowderProd = findDomainProduct('body', /body powder|dusting powder/i, /wash|soap|scrub|deodorant|perfume/i);
+          const bodyPowderProd = findDomainProduct('body', /body powder|dusting powder/i, /wash|soap|scrub|deodorant|perfume/i, ['body_powder']);
           bodyRoutine.push(step(
             'Finishing Step 5: Breathable Dusting Powder on Friction Zones',
             'Lightly dust talc-free or homemade body powder with a puff on inner thighs, underbust, and skin folds after moisturizer absorbs to prevent chafing.',
@@ -1899,8 +1992,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           ));
         }
 
-        const deoProd = findDomainProduct('body', /deodorant/i, /wash|soap|scrub|lotion|cream|butter|oil|powder|perfume/i);
-        const scentProd = findDomainProduct('body', /perfume|scents/i, /wash|soap|scrub|lotion|cream|butter|oil|powder|deodorant/i);
+        const deoProd = findDomainProduct('body', /deodorant/i, /wash|soap|scrub|lotion|cream|butter|oil|powder|perfume/i, ['body_deodorant']);
+        const scentProd = findDomainProduct('body', /perfume|scents/i, /wash|soap|scrub|lotion|cream|butter|oil|powder|deodorant/i, ['body_fragrance']);
         if (deoProd || scentProd || /deodorant|perfume|scent/.test(bodyText)) {
           const combinedFresh = [
             deoProd ? `${deoProd} (From Stash)` : null,
@@ -2007,10 +2100,12 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
         let chosenProd = fb.productUsed;
         if (aiProd && !/^none\b/i.test(aiProd) && !/not in (your )?stash/i.test(aiProd) && !isWrongDomainProduct(aiProd)) {
-          const verifiedMatches = inv.filter(x =>
-            x && x.name && x.domain === domain &&
-            aiProd.toLowerCase().includes(String(x.name).toLowerCase())
-          );
+          const verifiedMatches = inv.filter(x => {
+            if (!x || !x.name || x.domain !== domain) return false;
+            const cls = x.verifiedRole ? x : classifyProductIdentity(x);
+            if (!cls.roleVerified || cls.verifiedRole === 'unverified_role') return false;
+            return aiProd.toLowerCase().includes(String(x.name).toLowerCase());
+          });
           if (verifiedMatches.length > 1) {
             chosenProd = verifiedMatches.map(m => `${m.name} (From Stash)`).join(' + ');
           } else if (verifiedMatches.length === 1) {
@@ -2725,12 +2820,18 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  return;
  }
  if (!Array.isArray(state.inventory)) state.inventory = [];
+ const manDomainVal = domainEl ? domainEl.value : "unclassified";
+ const manCatVal = catEl ? catEl.value : "Other";
+ const manCls = classifyProductIdentity({ name, domain: manDomainVal, category: manCatVal });
  state.inventory.unshift({
  id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
  name,
  brand: "",
- domain: domainEl ? domainEl.value : "unclassified",
- category: catEl ? catEl.value : "Other",
+ domain: manCls.domain,
+ category: manCls.category,
+ verifiedRole: manCls.verifiedRole,
+ productFunction: manCls.productFunction,
+ roleVerified: manCls.roleVerified,
  notes: "",
  entryMethod: "manual",
  entryMethods: ["manual"]
@@ -2840,13 +2941,28 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  return;
  }
 
+ const nextEditDomain = domainEl ? domainEl.value : state.inventory[idx].domain || "unclassified";
+ const nextEditCat = catEl ? catEl.value : state.inventory[idx].category || "Other";
+ const nextEditBrand = brandEl ? brandEl.value.trim() : (state.inventory[idx].brand || "");
+ const nextEditNotes = notesEl ? notesEl.value.trim() : "";
+ const editCls = classifyProductIdentity({
+   ...state.inventory[idx],
+   name: updatedName,
+   brand: nextEditBrand,
+   domain: nextEditDomain,
+   category: nextEditCat,
+   notes: nextEditNotes
+ });
  state.inventory[idx] = {
  ...state.inventory[idx],
  name: updatedName,
- brand: brandEl ? brandEl.value.trim() : (state.inventory[idx].brand || ""),
- domain: domainEl ? domainEl.value : state.inventory[idx].domain || "hair",
- category: catEl ? catEl.value : state.inventory[idx].category || "Other",
- notes: notesEl ? notesEl.value.trim() : ""
+ brand: nextEditBrand,
+ domain: editCls.domain,
+ category: editCls.category,
+ verifiedRole: editCls.verifiedRole,
+ productFunction: editCls.productFunction,
+ roleVerified: editCls.roleVerified,
+ notes: nextEditNotes
  };
  editingStashId = null;
  saveState();
@@ -2914,6 +3030,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(i.domain)} • ${escapeAttr(i.category)}</span>
  <div class="text-xs font-bold mt-1 break-words">${escapeAttr(i.name)}${i.brand ? ` <span class="font-normal text-[#726862]">(${escapeAttr(i.brand)})</span>` : ""}</div>
  <div class="text-[10px] text-[#8A5E1B] mt-0.5">${(() => { const methods = i.entryMethods || (i.entryMethod ? [i.entryMethod] : []); const hasScan = methods.includes('phone-scan'); const hasManual = methods.includes('manual'); if (hasScan && hasManual) return '📷 Scanned with phone + ✍️ Entered manually'; if (hasScan) return '📷 Scanned with phone'; if (hasManual) return '✍️ Entered manually'; return 'Saved product'; })()}</div>
+ ${(() => { const cls = i.productFunction ? i : classifyProductIdentity(i); return `<div class="text-[11px] mt-1 font-medium ${cls.roleVerified ? "text-[#2F5241]" : "text-amber-800"}">${cls.roleVerified ? "✓ Function: " : "⚠ "}${escapeAttr(cls.productFunction)}</div>`; })()}
  ${i.notes ? `<div class="text-[11px] text-[#726862] mt-0.5 break-words">${escapeAttr(i.notes)}</div>` : ""}
  </div>
  <div class="flex flex-wrap justify-end items-center gap-1 shrink-0">
@@ -3187,7 +3304,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js?v=4.0.0").catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=4.1.1").catch(() => {});
  }
  }
 
