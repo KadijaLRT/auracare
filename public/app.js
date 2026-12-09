@@ -263,10 +263,10 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const nav = document.getElementById(`nav-${t}`);
  if (nav) {
  if (t === tab) {
- nav.classList.add("tab-active");
+ nav.classList.add("nav-active");
  nav.classList.remove("text-[#726862]");
  } else {
- nav.classList.remove("tab-active");
+ nav.classList.remove("nav-active");
  nav.classList.add("text-[#726862]");
  }
  }
@@ -2190,6 +2190,15 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       return { mode, method, texture, chemistry, issues, styles: [...new Set(styles)].slice(0, 4), prep, technique, roller };
     }
 
+
+    function toggleRoutineStepDone(domain, idx) {
+      if (!state.completedSteps || typeof state.completedSteps !== "object") state.completedSteps = {};
+      const key = `${domain}:${idx}`;
+      state.completedSteps[key] = !state.completedSteps[key];
+      saveState();
+      renderAIRoutine(state.lastAIRoutine || buildConcernRoutinePlan());
+    }
+
     function renderAIRoutine(r) {
       const box = document.getElementById("aiResultContainer");
       const fallbackPlan = buildConcernRoutinePlan();
@@ -2296,7 +2305,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
       if (!activeSteps.length) {
         box.innerHTML = `
-          <div class="card p-4 space-y-2.5 text-xs">
+          <div class="studio-card p-4 space-y-2.5 text-xs">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-bold">No ${escapeAttr(domainLabels[activeSub])} Routine Generated Yet</h3>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(domainLabels[activeSub])}</span>
@@ -2324,7 +2333,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       `;
 
       box.innerHTML = `
-        <div class="card p-4 space-y-3">
+        <div class="studio-card p-4 space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 class="text-sm font-bold">${escapeAttr(domainLabels[activeSub])} Care Plan</h3>
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -2341,7 +2350,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           ${activeSub === "hair" ? `<div class="space-y-2">
             <h4 class="text-xs font-bold uppercase text-[#8A5E1B]">Hair, Scalp &amp; Protective Style Routine</h4>
             <p class="text-xs text-[#726862]">${escapeAttr(cleanFalseStashLackNote(sourceR.hairAssessment) || fallbackPlan.hairAssessment)}</p>
-            ${finalHairSteps.map(s => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs"><div class="font-bold">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#8A5E1B] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "hair")}</div>`).join("")}
+            ${finalHairSteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`hair:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('hair', ${idx})" class="mt-0.5 accent-[#9C6621]" /><div class="flex-1 min-w-0"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#9C6621] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "hair")}</div></label></div>`; }).join("")}
           </div>
           ${(() => { const guide = buildPersonalizedStylingGuide(); return `<div class="p-3 rounded-xl bg-[#F8F3EA]/70 border border-[#E5D7C1] space-y-2 text-xs">
             <div class="font-bold text-[#8A5E1B]">🔥 Styling &amp; Roller Guide — ${escapeAttr(guide.mode)}</div>
@@ -2355,12 +2364,12 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           ${activeSub === "skin" ? `<div class="space-y-2">
             <h4 class="text-xs font-bold uppercase text-[#355243]">Face Skin Routine (Distinct AM Cleanse, Moisturizer &amp; SPF 30+)</h4>
             <p class="text-xs text-[#726862]">${escapeAttr(cleanFalseStashLackNote(sourceR.skinAssessment) || fallbackPlan.skinAssessment)}</p>
-            ${finalSkinSteps.map(s => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs"><div class="font-bold">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#355243] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "skin")}</div>`).join("")}
+            ${finalSkinSteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`skin:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('skin', ${idx})" class="mt-0.5 accent-[#2F5241]" /><div class="flex-1 min-w-0"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#2F5241] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "skin")}</div></label></div>`; }).join("")}
           </div>` : ""}
 
           ${activeSub === "body" ? `<div class="space-y-2">
             <h4 class="text-xs font-bold uppercase text-[#5B2C6F]">Body Care &amp; Targeted Treatment Routine</h4>
-            ${finalBodySteps.map(s => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs"><div class="font-bold">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#5B2C6F] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "body")}</div>`).join("")}
+            ${finalBodySteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`body:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('body', ${idx})" class="mt-0.5 accent-[#5A2E66]" /><div class="flex-1 min-w-0"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#5A2E66] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "body")}</div></label></div>`; }).join("")}
           </div>` : ""}
 
           ${(!(state.profile.proPrefs || []).includes("At-Home Care Only Right Now") && sourceR.proTreatments && sourceR.proTreatments.length) ? `<div class="space-y-1.5 pt-2 border-t border-[#EAE3D9]"><h4 class="text-xs font-bold uppercase text-[#231F1D]">Salon, Dermatologist &amp; Esthetician Suggestions</h4>${sourceR.proTreatments.map(pt => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs"><div class="flex justify-between font-bold"><span class="text-[#A9772B]">${escapeAttr(pt.provider)}: ${escapeAttr(pt.treatment)}</span><span class="text-[10px] text-[#726862]">${escapeAttr(pt.cadence || "")}</span></div><div class="text-[#594E47] mt-0.5">${escapeAttr(cleanFalseStashLackNote(pt.why))}</div></div>`).join("")}</div>` : ""}
@@ -2866,7 +2875,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
    : currentStashFilter === "unclassified"
      ? "No unclassified items needing review right now."
      : `No ${currentStashFilter === "skin" ? "Face / Skin" : currentStashFilter.charAt(0).toUpperCase() + currentStashFilter.slice(1)} items in your stash yet. Add one manually or scan a product label above.`;
- list.innerHTML = `<div class="card p-4 text-xs text-[#726862]">${escapeAttr(emptyMsg)}</div>`;
+ list.innerHTML = `<div class="studio-card p-4 text-xs text-[#726862]">${escapeAttr(emptyMsg)}</div>`;
  return;
  }
  list.innerHTML = items.map(i => {
@@ -2875,7 +2884,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  `<option value="${escapeAttr(c)}" ${i.category === c ? "selected" : ""}>${escapeAttr(c)}</option>`
  ).join("");
  return `
- <div class="card p-3.5 space-y-2 border-[#A9772B]">
+ <div class="studio-card p-3.5 space-y-2 border-[#A9772B]">
  <div class="text-[11px] font-bold uppercase text-[#8A5E1B]">Editing Stash Item</div>
  <input id="edit-name-${i.id}" type="text" value="${escapeAttr(i.name)}" placeholder="Product name..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditProduct('${i.id}');}" class="w-full text-xs border border-[#DDD4C8] rounded-lg p-2 bg-[#FAF8F5]" />
  <input id="edit-brand-${i.id}" type="text" value="${escapeAttr(i.brand || "")}" placeholder="Brand (optional, improves fragrance & ingredient lookup)..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditProduct('${i.id}');}" class="w-full text-xs border border-[#DDD4C8] rounded-lg p-2 bg-[#FAF8F5]" />
@@ -2900,7 +2909,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  }
 
  return `
- <div class="card p-3 flex items-start justify-between gap-2">
+ <div class="studio-card p-3 flex items-start justify-between gap-2">
  <div class="min-w-0">
  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(i.domain)} • ${escapeAttr(i.category)}</span>
  <div class="text-xs font-bold mt-1 break-words">${escapeAttr(i.name)}${i.brand ? ` <span class="font-normal text-[#726862]">(${escapeAttr(i.brand)})</span>` : ""}</div>
@@ -3107,12 +3116,12 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  function renderShopResults(recs) {
  const list = document.getElementById("shopResultsList");
  if (!recs || !recs.length) {
- list.innerHTML = `<div class="card p-4 text-xs text-[#726862]">No recommendations generated yet. Select your profile options or click <strong>Find Matches</strong>.</div>`;
+ list.innerHTML = `<div class="studio-card p-4 text-xs text-[#726862]">No recommendations generated yet. Select your profile options or click <strong>Find Matches</strong>.</div>`;
  return;
  }
  const invNameSet = new Set((state.inventory || []).map(x => String(x && x.name || "").trim().toLowerCase()).filter(Boolean));
  const summaryBanner = (state.shopCompatibilitySummary || state.shopBudgetNote)
-   ? `<div class="card p-3.5 bg-[#FAF8F5] border border-[#E5D7C1] space-y-1 text-xs">${state.shopCompatibilitySummary ? `<div><strong class="text-[#8A5E1B]">Active &amp; Layering Compatibility:</strong> <span class="text-[#594E47]">${escapeAttr(state.shopCompatibilitySummary)}</span></div>` : ""}${state.shopBudgetNote ? `<div class="text-[11px] text-[#726862]">${escapeAttr(state.shopBudgetNote)}</div>` : ""}</div>`
+   ? `<div class="studio-card p-3.5 bg-[#FAF8F5] border border-[#E5D7C1] space-y-1 text-xs">${state.shopCompatibilitySummary ? `<div><strong class="text-[#8A5E1B]">Active &amp; Layering Compatibility:</strong> <span class="text-[#594E47]">${escapeAttr(state.shopCompatibilitySummary)}</span></div>` : ""}${state.shopBudgetNote ? `<div class="text-[11px] text-[#726862]">${escapeAttr(state.shopBudgetNote)}</div>` : ""}</div>`
    : "";
  list.innerHTML = summaryBanner + recs.map((r, idx) => {
    const isOwned = Boolean(r.owned) || invNameSet.has(String(r.name || "").trim().toLowerCase());
@@ -3122,7 +3131,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
    const scentMarkup = /perfume|scent|fragrance|cologne|body mist/i.test(String(r.category || "") + " " + String(r.domain || "")) ? `<div class="text-[11px] text-[#594E47]">${r.scentFamily ? `<strong>Family:</strong> ${escapeAttr(r.scentFamily)} · ` : ""}${r.notes ? `<strong>Notes:</strong> ${escapeAttr(Array.isArray(r.notes) ? r.notes.join(", ") : r.notes)} · ` : ""}${r.concentration ? `<strong>Type:</strong> ${escapeAttr(r.concentration)} · ` : ""}${r.wearProfile ? `<strong>Best for:</strong> ${escapeAttr(r.wearProfile)}` : ""}</div>` : "";
    const concernMarkup = concerns.length
      ? `<div class="rounded-lg bg-[#FAF8F5] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8A5E1B]">Your selected ${escapeAttr(r.domain)} concerns</div><div class="text-[11px] text-[#594E47] mt-1">${concerns.map(escapeAttr).join(" · ")}</div><p class="text-[10px] text-[#726862] mt-1">This shows the concerns considered for this category; the product rationale above explains its intended role.</p></div>` : "";
-   return `<div class="card p-3.5 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(r.domain)} • ${escapeAttr(r.category)}</span><h4 class="text-sm font-bold mt-1">${escapeAttr(r.name)}</h4><div class="text-[11px] font-semibold text-[#231F1D]">Store: ${escapeAttr(r.bestStore || r.store || "Any")} ${(r.alsoAt) ? `• Also: ${escapeAttr(r.alsoAt)}` : ""}</div></div><div class="text-sm font-extrabold text-[#2E6F40] shrink-0">${escapeAttr(r.price || r.estimatedPrice || "")}</div></div>${r.setName ? `<div class="text-[11px] font-bold text-[#8A5E1B]">Complete set: ${escapeAttr(r.setName)} · ${Number(r.setItemCount || 0)} missing item(s) · $${Number(r.setTotal || 0).toFixed(2)} set completion estimate</div>` : ""}${isOwned ? `<div class="text-[11px] font-semibold text-emerald-700">Already in your stash</div>` : ""}<div class="rounded-lg border border-[#EAE3D9] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8A5E1B]">Why this product was selected</div><p class="text-xs text-[#594E47] mt-1">${escapeAttr(reason)}</p></div>${(r.useOrder || r.compatibilityNotes) ? `<div class="text-[11px] text-[#594E47] mt-1.5 space-y-0.5">${r.useOrder ? `<div><strong>Routine Order:</strong> ${escapeAttr(r.useOrder)}</div>` : ""}${r.compatibilityNotes ? `<div><strong>Compatibility &amp; Layering:</strong> ${escapeAttr(r.compatibilityNotes)}</div>` : ""}</div>` : ""}${scentMarkup}${concernMarkup}<div class="pt-1 flex justify-end">${isOwned ? "" : `<button type="button" onclick="addRecToStash(${idx})" class="text-xs font-semibold px-3 py-1 rounded-lg bg-[#FAF8F5] border border-[#DDD4C8]">+ Add to Stash</button>`}</div></div>`;
+   return `<div class="studio-card p-3.5 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(r.domain)} • ${escapeAttr(r.category)}</span><h4 class="text-sm font-bold mt-1">${escapeAttr(r.name)}</h4><div class="text-[11px] font-semibold text-[#231F1D]">Store: ${escapeAttr(r.bestStore || r.store || "Any")} ${(r.alsoAt) ? `• Also: ${escapeAttr(r.alsoAt)}` : ""}</div></div><div class="text-sm font-extrabold text-[#2E6F40] shrink-0">${escapeAttr(r.price || r.estimatedPrice || "")}</div></div>${r.setName ? `<div class="text-[11px] font-bold text-[#8A5E1B]">Complete set: ${escapeAttr(r.setName)} · ${Number(r.setItemCount || 0)} missing item(s) · $${Number(r.setTotal || 0).toFixed(2)} set completion estimate</div>` : ""}${isOwned ? `<div class="text-[11px] font-semibold text-emerald-700">Already in your stash</div>` : ""}<div class="rounded-lg border border-[#EAE3D9] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8A5E1B]">Why this product was selected</div><p class="text-xs text-[#594E47] mt-1">${escapeAttr(reason)}</p></div>${(r.useOrder || r.compatibilityNotes) ? `<div class="text-[11px] text-[#594E47] mt-1.5 space-y-0.5">${r.useOrder ? `<div><strong>Routine Order:</strong> ${escapeAttr(r.useOrder)}</div>` : ""}${r.compatibilityNotes ? `<div><strong>Compatibility &amp; Layering:</strong> ${escapeAttr(r.compatibilityNotes)}</div>` : ""}</div>` : ""}${scentMarkup}${concernMarkup}<div class="pt-1 flex justify-end">${isOwned ? "" : `<button type="button" onclick="addRecToStash(${idx})" class="text-xs font-semibold px-3 py-1 rounded-lg bg-[#FAF8F5] border border-[#DDD4C8]">+ Add to Stash</button>`}</div></div>`;
  }).join("");
  }
 
@@ -3178,7 +3187,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js").catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=4.0.0").catch(() => {});
  }
  }
 
