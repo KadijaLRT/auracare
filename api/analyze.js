@@ -492,24 +492,22 @@ Profile:${JSON.stringify(profile || {})} Mode:${currentHairState} Style:${select
 Return JSON only:
 {"recommendations":[{"name":"Item","domain":"hair|skin|body","category":"Cat","price":"$12.99","numericPrice":12.99,"bestStore":"Store","alsoAt":"Store2","whyItFits":"reason","setId":"brand-set-id or empty","setName":"complete system name or empty","setTotal":0,"owned":false,"compatibilityNotes":"how it fits and what not to layer with","useOrder":"AM/PM or wash-day order","scentFamily":"family","notes":["note"],"concentration":"EDP|EDT|body mist|oil","wearProfile":"occasion / projection fit"}],"compatibilitySummary":"brief explanation of why recommendations work together and any actives to alternate","budgetNote":"optional price context; suitability takes priority"}`;
 
-      try {
-        const rawText = await callGroqChat(apiKey, 'openai/gpt-oss-120b', [{ role: 'user', content: shopPrompt }], 0.25, 950, true);
-          const resolveFragrancePrice = (item) => {
-            const direct = Number(item && item.numericPrice);
-            if (Number.isFinite(direct) && direct > 0) return direct;
-            const fromStr = parseFloat(String((item && item.price) || '').replace(/[^0-9.]/g, ''));
-            return Number.isFinite(fromStr) && fromStr > 0 ? fromStr : NaN;
-          };
-          const filterFragrancesWithinCap = (recs) => (Array.isArray(recs) ? recs : [])
-            .map(item => ({ item, priceVal: resolveFragrancePrice(item) }))
-            .filter(({ priceVal }) => Number.isFinite(priceVal) && priceVal > 0 && priceVal <= scentBudget)
-            .map(({ item, priceVal }) => ({
-              ...item,
-              domain: 'body',
-              category: 'Perfume / Scents',
-              numericPrice: priceVal,
-              price: item.price || `Estimated $${priceVal.toFixed(2)}`
-            }));
+      const resolveFragrancePrice = (item) => {
+        const direct = Number(item && item.numericPrice);
+        if (Number.isFinite(direct) && direct > 0) return direct;
+        const fromStr = parseFloat(String((item && item.price) || '').replace(/[^0-9.]/g, ''));
+        return Number.isFinite(fromStr) && fromStr > 0 ? fromStr : NaN;
+      };
+      const filterFragrancesWithinCap = (recs) => (Array.isArray(recs) ? recs : [])
+        .map(item => ({ item, priceVal: resolveFragrancePrice(item) }))
+        .filter(({ priceVal }) => Number.isFinite(priceVal) && priceVal > 0 && priceVal <= scentBudget)
+        .map(({ item, priceVal }) => ({
+          ...item,
+          domain: 'body',
+          category: 'Perfume / Scents',
+          numericPrice: priceVal,
+          price: item.price || `Estimated $${priceVal.toFixed(2)}`
+        }));
       try {
         const rawText = await callGroqChat(apiKey, 'openai/gpt-oss-120b', [{ role: 'user', content: shopPrompt }], 0.25, 950, true);
         const parsed = parseJsonLoose(rawText);
@@ -528,9 +526,6 @@ Return JSON only:
           }
           return res.status(200).json({ result: parsed });
         } catch (__) {
-          return res.status(200).json({ result: scentFocus ? { recommendations: [], budgetNote: `No fragrance price could be verified or responsibly estimated within $${scentBudget}. Try a higher budget or search again.` } : buildFallbackShopRecs({ shoppingPrefs, profile, activeTriggers: effectiveTriggers, checkInNote: effectiveCheckInNote, inventory }) });
-        }
-      }
           return res.status(200).json({ result: scentFocus ? { recommendations: [], budgetNote: `No fragrance price could be verified or responsibly estimated within $${scentBudget}. Try a higher budget or search again.` } : buildFallbackShopRecs({ shoppingPrefs, profile, activeTriggers: effectiveTriggers, checkInNote: effectiveCheckInNote, inventory }) });
         }
       }

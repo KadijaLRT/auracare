@@ -398,18 +398,9 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         filterProGuideSections("all");
       }
     }
- if (bBtn && pBtn) {
- bBtn.className = sub === "builder"
- ? "flex-1 py-2 rounded-xl bg-[#12100E] text-white"
- : "flex-1 py-2 rounded-xl bg-[#FAF6F0] border border-[#DCD4C8] text-[#594E47]";
- pBtn.className = sub === "prostyle"
- ? "flex-1 py-2 rounded-xl bg-[#12100E] text-white"
- : "flex-1 py-2 rounded-xl bg-[#FAF6F0] border border-[#DCD4C8] text-[#594E47]";
- }
- }
 
  function switchTab(tab) {
- persistTextFields();
+ try { persistTextFields(); } catch (_) {}
  if (tab === "routines") {
    const resBox = document.getElementById("aiResultContainer");
    if (resBox && !resBox.innerHTML.trim()) {
@@ -424,10 +415,10 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  if (nav) {
  if (t === tab) {
  nav.classList.add("nav-active");
- nav.classList.remove("text-[#726862]");
+ nav.classList.remove("text-[#9E9389]", "text-[#726862]");
  } else {
  nav.classList.remove("nav-active");
- nav.classList.add("text-[#726862]");
+ nav.classList.add("text-[#9E9389]");
  }
  }
  });
@@ -839,14 +830,14 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
     function saveCheckInSnapshot() {
       persistTextFields();
-        note,
-        photoAttached: Boolean(typeof pendingCheckinImage !== "undefined" && pendingCheckinImage)
+      const note = String(document.getElementById("checkinInput")?.value || "").trim();
       state.lastCheckIn = {
         savedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         hairState: state.currentHairState,
         stylingMethod: state.selectedStylingMethod,
         triggers: [...(state.activeTriggers || [])],
-        note
+        note,
+        photoAttached: Boolean(typeof pendingCheckinImage !== "undefined" && pendingCheckinImage)
       };
       state.draftCheckInNote = note;
       saveState();
@@ -887,7 +878,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
  function renderTriggers() {
   const clrBtn = document.getElementById("clearTriggersBtn"); const cntEl = document.getElementById("activeTriggerCount"); const activeLen = Array.isArray(state.activeTriggers) ? state.activeTriggers.length : 0; if (cntEl) cntEl.textContent = String(activeLen); if (clrBtn) clrBtn.classList.toggle("hidden", activeLen === 0);
- box.innerHTML = TRIGGER_FACTORS.map(t => {
+  const box = document.getElementById("triggersBox");
+  if (box) box.innerHTML = TRIGGER_FACTORS.map(t => {
  const active = state.activeTriggers.includes(t.label);
  return `<button type="button" onclick="toggleTrigger('${encodeURIComponent(t.label)}')" class="text-[11px] px-2.5 py-1 rounded-full border font-semibold ${active ? "bg-[#12100E] text-white border-[#12100E]" : "bg-white text-[#594E47] border-[#DCD4C8]"}">${active ? "✓ " : "+ "}${t.label}</button>`;
  }).join("");
@@ -1823,7 +1815,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       state.activeRoutineSubTab = valid;
       saveState();
       const rdsSync = document.getElementById("routineDomainSelect");
-      if (rdsSync) rdsSync.value = activeSub;
+      if (rdsSync) rdsSync.value = valid;
       ["hair", "skin", "body"].forEach(k => {
         const btn = document.getElementById(`rtab-${k}`);
         if (!btn) return;
@@ -2771,6 +2763,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
        const inferredBrand = String(localCatalogMatch.brand || currentItem.brand || '').trim();
        const nextDomain = ['hair', 'skin', 'body'].includes(localCatalogMatch.domain) ? localCatalogMatch.domain : currentItem.domain;
        const nextCategory = STASH_CATEGORIES.includes(localCatalogMatch.category) ? localCatalogMatch.category : currentItem.category;
+       const notes = appendLookupNotes(currentItem.notes, [localCatalogMatch.why || '']);
        state.inventory[idx] = applyProductClassification({
          ...currentItem,
          brand: inferredBrand,
@@ -3661,7 +3654,7 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js?v=6.64.0").catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=6.65.0").catch(() => {});
  }
  }
 
