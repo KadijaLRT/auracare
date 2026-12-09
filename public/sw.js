@@ -1,5 +1,5 @@
-const CACHE_NAME = 'auracare-studio-v5-0-0';
-const ASSETS = ['/', '/index.html', '/app.js?v=5.0.0', '/manifest.json?v=5.0.0', '/icon.svg'];
+const CACHE_NAME = 'auracare-studio-v5-1-0';
+const ASSETS = ['/', '/index.html', '/app.js?v=5.1.0', '/manifest.json?v=5.1.0', '/icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

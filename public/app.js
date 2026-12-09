@@ -2430,7 +2430,14 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       box.innerHTML = `
         <div class="studio-card p-4 space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="text-sm font-bold">${escapeAttr(domainLabels[activeSub])} Care Plan</h3>
+            <div>
+              <h3 class="text-sm font-bold">${escapeAttr(domainLabels[activeSub])} Care Plan</h3>
+              <div class="text-[11px] text-[#675E57] mt-0.5">${(() => {
+                const doneCount = activeSteps.filter((_, i) => Boolean(state.completedSteps && state.completedSteps[`${activeSub}:${i}`])).length;
+                const stashCount = activeSteps.filter(s => /\(From Stash\)/i.test(String(s.productUsed || ""))).length;
+                return `${activeSteps.length} step(s) • ${doneCount} completed • ${stashCount} from Stash`;
+              })()}</div>
+            </div>
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${state.lowEnergyMode ? "bg-emerald-100 text-emerald-900" : "bg-[#FAF8F5] border border-[#DDD4C8] text-[#594E47]"}">${state.lowEnergyMode ? "🌱 Short (Essential Steps)" : "🔋 Full Routine"}</span>
               ${activeSub === "hair" ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(state.currentHairState)}</span>` : ""}
@@ -2982,7 +2989,13 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  if (state.activeStashSubTab && ["all", "hair", "skin", "body", "unclassified"].includes(state.activeStashSubTab)) {
    currentStashFilter = state.activeStashSubTab;
  }
- const items = currentStashFilter === "all" ? inv : inv.filter(i => i.domain === currentStashFilter);
+ const searchQ = String(document.getElementById("stashSearchInput")?.value || "").trim().toLowerCase();
+ const items = (currentStashFilter === "all" ? inv : inv.filter(i => i.domain === currentStashFilter)).filter(i => {
+   if (!searchQ) return true;
+   const cls = i.productFunction ? i : classifyProductIdentity(i);
+   const hay = `${i.name || ""} ${i.brand || ""} ${i.category || ""} ${cls.productFunction || ""} ${i.notes || ""}`.toLowerCase();
+   return hay.includes(searchQ);
+ });
  document.getElementById("stashCount").textContent = inv.length;
  syncStashSubTabUI();
  if (!items.length) {
@@ -3304,7 +3317,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js?v=5.0.0").catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=5.1.0").catch(() => {});
  }
  }
 
