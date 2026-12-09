@@ -1672,8 +1672,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         const btn = document.getElementById(`rtab-${k}`);
         if (!btn) return;
         btn.className = k === valid
-          ? "py-2 px-2 rounded-xl bg-[#231F1D] text-white flex items-center justify-center gap-1"
-          : "py-2 px-2 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] flex items-center justify-center gap-1";
+          ? "py-2 px-2 rounded-xl bg-[#D49B38] text-[#12100E] flex items-center justify-center gap-1"
+          : "py-2 px-2 rounded-xl bg-[#241F1B] border border-[#3A332D] text-[#E6DDD2] flex items-center justify-center gap-1";
       });
       renderAIRoutine(state.lastAIRoutine || buildLocalCheckinFallback());
     }
@@ -2317,8 +2317,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         const btn = document.getElementById(`rtab-${k}`);
         if (!btn) return;
         btn.className = k === activeSub
-          ? "py-2 px-2 rounded-xl bg-[#231F1D] text-white flex items-center justify-center gap-1"
-          : "py-2 px-2 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] flex items-center justify-center gap-1";
+          ? "py-2 px-2 rounded-xl bg-[#D49B38] text-[#12100E] flex items-center justify-center gap-1"
+          : "py-2 px-2 rounded-xl bg-[#241F1B] border border-[#3A332D] text-[#E6DDD2] flex items-center justify-center gap-1";
       });
 
       const isCrossDomainMistake = (item, targetDomain) => {
@@ -2885,8 +2885,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
    if (!btn) return;
    btn.textContent = labels[k];
    btn.className = k === currentStashFilter
-     ? "py-1.5 px-1.5 rounded-xl bg-[#231F1D] text-white text-center truncate"
-     : "py-1.5 px-1.5 rounded-xl bg-white border border-[#DDD4C8] text-[#594E47] text-center truncate";
+     ? "py-1.5 px-1.5 rounded-xl bg-[#D49B38] text-[#12100E] text-center truncate"
+     : "py-1.5 px-1.5 rounded-xl bg-[#241F1B] border border-[#3A332D] text-[#E6DDD2] text-center truncate";
  });
  const sumEl = document.getElementById("stashSubTabSummary");
  if (sumEl) {
@@ -3304,7 +3304,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js?v=4.1.1").catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=5.0.0").catch(() => {});
  }
  }
 

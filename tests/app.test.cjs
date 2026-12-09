@@ -12,17 +12,17 @@ const publicApp = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
 const swCode = fs.readFileSync(path.join(root, 'public', 'sw.js'), 'utf8');
 const apiCode = fs.readFileSync(path.join(root, 'api', 'analyze.js'), 'utf8');
 
-test('root and public HTML and JS entry points stay identical', () => {
+test('root and public HTML and JS stay identical', () => {
   assert.equal(mainHtml, publicHtml);
   assert.equal(mainApp, publicApp);
 });
 
-test('client app.js and service worker parse as valid JavaScript', () => {
+test('app.js and sw.js parse cleanly', () => {
   new vm.Script(mainApp);
   new vm.Script(swCode);
 });
 
-test('no literal backspace control characters or malformed onclick attributes exist', () => {
+test('no literal backspace characters or malformed onclick attributes exist', () => {
   assert.equal(mainHtml.includes('\x08'), false);
   assert.equal(mainApp.includes('\x08'), false);
   assert.equal(apiCode.includes('\x08'), false);
