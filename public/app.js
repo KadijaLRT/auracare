@@ -66,7 +66,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
  const STASH_CATEGORIES = [
  // Hair (A-Z)
- "Bond Repair", "Clarifying / Chelating Shampoo", "Conditioner", "Deep Conditioner", "Edge Control / Wax", "Hair Dye", "Hair Gel", "Hair Oil / Sealant", "Hair Relaxer", "Heat Protectant", "Leave-In / Mist", "Moisturizer", "Oil Sheen", "Protein Treatment", "Setting Mousse / Foam / Lotion", "Shampoo", "Wig / Braid Scalp & Edge Care",
+ "Bond Repair", "Clarifying / Chelating Shampoo", "Conditioner", "Deep Conditioner", "Edge Control / Wax", "Hair Dye", "Hair Gel", "Hair Oil / Sealant", "Hair Relaxer", "Heat Protectant", "Leave-In / Mist", "Moisturizer", "Oil Sheen", "Protein Treatment", "Setting Mousse / Foam / Lotion", "Shampoo", "Wig / Braid Scalp Care", "Wig / Lace Adhesive & Melt",
  // Face (A-Z)
  "Face Cleanser", "Face Moisturizer", "Face Treatment", "Sunscreen",
  // Body (A-Z)
@@ -87,7 +87,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       { role: "hair_leave_in", domain: "hair", category: "Leave-In / Mist", label: "Water-Based Leave-In Hydration / Mist", fnSummary: "Delivers lightweight water-based humectants and slip to keep strands and under-wig/braid hair hydrated between wash days.", regex: /\b(leave[- ]?in|hydrating mist|braid spray|refresher spray|daily moisturizer|hair milk|moisture milk)\b/i, exclude: /shampoo|conditioner(?!.*leave)|gel|edge|dye|relaxer/i },
       { role: "hair_seal_oil", domain: "hair", category: "Hair Oil / Sealant", label: "Lipid Sealant / Scalp & End Oil", fnSummary: "Seals moisture into damp ends and temples and reduces mechanical friction without replacing water-based hydration.", regex: /\b(hair oil|scalp oil|rosemary.*oil|castor|jojoba|argan|almond oil|serum|gloss|sealant|oil sheen)\b/i, exclude: /shampoo|conditioner|body oil|cleansing oil|makeup/i },
       { role: "hair_styler", domain: "hair", category: "Setting Mousse / Foam / Lotion", label: "Roller-Set / Curl Definition & Hold Styler", fnSummary: "Provides flexible polymer hold and frizz resistance for roller sets, twist-outs, braid-outs, or edge smoothing.", regex: /\b(mousse|setting foam|setting lotion|wrap lotion|curl defining|custard|gel|edge control|wax|pomade|lotta\s*body|nairobi|eco style|mielle.*mousse)\b/i, exclude: /shampoo|conditioner|body wash|shower gel/i },
-      { role: "hair_wig_scalp", domain: "hair", category: "Wig / Braid Scalp & Edge Care", label: "Protective-Style Scalp & Edge Care", fnSummary: "Soothes and refreshes the scalp and hairline under wigs or braids without heavy pore-clogging buildup.", regex: /\b(wig|braid.*scalp|edge.*serum|temple|scalp soothe|no[- ]?rinse scalp|lace)\b/i, exclude: /dye|relaxer/i },
+      { role: "hair_wig_adhesive", domain: "hair", category: "Wig / Lace Adhesive & Melt", label: "Wig / Lace Bonding & Melt Adhesive", fnSummary: "Adhesive or lace-melting spray used to bond or melt wig lace onto the hairline/skin; not a scalp or hair treatment.", regex: /\b(lace melt|melt spray|wig glue|lace glue|wig bond|bonding glue|ghost bond|got2b.*glued|freeze spray.*lace)\b/i, exclude: /dye|relaxer|shampoo|conditioner/i },
+      { role: "hair_wig_braid_care", domain: "hair", category: "Wig / Braid Scalp Care", label: "Wig & Braid Scalp / Hair Care", fnSummary: "Lightweight scalp care, braid/wig hair hydration, and low-buildup maintenance for installed wigs, weaves, or braids.", regex: /\b(wig|braid|cornrow|weave|crochet|lace tint|braid spray|scalp soothe|no[- ]?rinse scalp|scalp mist)\b/i, exclude: /dye|relaxer|lace melt|melt spray|wig glue|lace glue|wig bond|bonding glue/i },
 
       // FACE / SKIN FUNCTIONS
       { role: "skin_cleanse", domain: "skin", category: "Face Cleanser", label: "pH-Balanced Facial Cleanser", fnSummary: "Removes sunscreen, excess sebum, and surface debris while keeping the facial stratum corneum barrier intact.", regex: /\b(face cleanser|facial cleanser|face wash|cleansing balm|micellar|foaming cleanser|hydrating cleanser|makeup melting)\b/i, exclude: /body wash|shampoo|moisturizer|sunscreen|spf|serum/i },
@@ -328,11 +329,11 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  }
  if (bBtn && pBtn) {
  bBtn.className = sub === "builder"
- ? "flex-1 py-2 rounded-xl bg-[#231F1D] text-white"
- : "flex-1 py-2 rounded-xl bg-[#FAF8F5] border border-[#DDD4C8] text-[#594E47]";
+ ? "flex-1 py-2 rounded-xl bg-[#12100E] text-white"
+ : "flex-1 py-2 rounded-xl bg-[#FAF6F0] border border-[#DCD4C8] text-[#594E47]";
  pBtn.className = sub === "prostyle"
- ? "flex-1 py-2 rounded-xl bg-[#231F1D] text-white"
- : "flex-1 py-2 rounded-xl bg-[#FAF8F5] border border-[#DDD4C8] text-[#594E47]";
+ ? "flex-1 py-2 rounded-xl bg-[#12100E] text-white"
+ : "flex-1 py-2 rounded-xl bg-[#FAF6F0] border border-[#DCD4C8] text-[#594E47]";
  }
  }
 
@@ -415,9 +416,9 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
    const derived = p.scentDerived && typeof p.scentDerived === "object" ? p.scentDerived : null;
    const derivedParts = derived ? [...(derived.families || []), ...(derived.notes || []).map(n => `Note: ${n}`)] : [];
    const derivedHtml = derived && Number(derived.fragranceCount) > 0
-     ? `<div class="mt-2 pt-2 border-t border-[#EAE3D9]"><strong class="block text-[10px] uppercase tracking-wide text-[#8A5E1B] mb-1">Learned from ${Number(derived.fragranceCount)} fragrance${Number(derived.fragranceCount) === 1 ? "" : "s"} in My Stash</strong>${derivedParts.length ? derivedParts.map(x => escapeAttr(x)).join(" · ") : "Not enough reliable scent-note information yet. Add product details or use Lookup."}<div class="mt-1 text-[10px] text-[#726862]">${escapeAttr(derived.summary || "Based on identifiable fragrance details. Uncertain matches are not treated as preferences.")}</div></div>`
-     : `<div class="mt-2 pt-2 border-t border-[#EAE3D9] text-[10px] text-[#726862]">Add items under Body → Perfume / Scents in My Stash. AuraCare will infer scent patterns from identifiable fragrances; it won't treat unknown notes as facts.</div>`;
-   box.innerHTML = `<strong class="block text-[10px] uppercase tracking-wide text-[#8A5E1B] mb-1">Your evolving scent profile</strong>${parts.length ? parts.map(x => escapeAttr(x)).join(" · ") : "No manual scent preferences selected yet."}${derivedHtml}<div class="mt-2 font-semibold">Fragrance budget: up to $${Number(p.scentBudget || 30)} per item</div>`;
+     ? `<div class="mt-2 pt-2 border-t border-[#E2DBD0]"><strong class="block text-[10px] uppercase tracking-wide text-[#8E5D14] mb-1">Learned from ${Number(derived.fragranceCount)} fragrance${Number(derived.fragranceCount) === 1 ? "" : "s"} in My Stash</strong>${derivedParts.length ? derivedParts.map(x => escapeAttr(x)).join(" · ") : "Not enough reliable scent-note information yet. Add product details or use Lookup."}<div class="mt-1 text-[10px] text-[#726862]">${escapeAttr(derived.summary || "Based on identifiable fragrance details. Uncertain matches are not treated as preferences.")}</div></div>`
+     : `<div class="mt-2 pt-2 border-t border-[#E2DBD0] text-[10px] text-[#726862]">Add items under Body → Perfume / Scents in My Stash. AuraCare will infer scent patterns from identifiable fragrances; it won't treat unknown notes as facts.</div>`;
+   box.innerHTML = `<strong class="block text-[10px] uppercase tracking-wide text-[#8E5D14] mb-1">Your evolving scent profile</strong>${parts.length ? parts.map(x => escapeAttr(x)).join(" · ") : "No manual scent preferences selected yet."}${derivedHtml}<div class="mt-2 font-semibold">Fragrance budget: up to $${Number(p.scentBudget || 30)} per item</div>`;
  }
 
  function selectPriceOption(label) {
@@ -435,7 +436,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  if (!box) return;
  box.innerHTML = options.map(opt => {
  const active = isMulti ? Array.isArray(currentVal) && currentVal.includes(opt) : currentVal === opt;
- return `<button type="button" onclick="${onClickFnName}('${fieldName}', '${opt.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}')" class="text-[11px] px-2.5 py-1.5 rounded-full border font-semibold transition ${active ? "bg-[#231F1D] text-white border-[#231F1D]" : "bg-white text-[#594E47] border-[#DDD4C8]"}">${active ? "✓ " : "+ "}${opt}</button>`;
+ return `<button type="button" onclick="${onClickFnName}('${fieldName}', '${opt.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}')" class="text-[11px] px-2.5 py-1.5 rounded-full border font-semibold transition ${active ? "bg-[#12100E] text-white border-[#12100E]" : "bg-white text-[#594E47] border-[#DCD4C8]"}">${active ? "✓ " : "+ "}${opt}</button>`;
  }).join("");
  }
 
@@ -465,7 +466,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const storeBox = document.getElementById("chips_stores");
  storeBox.innerHTML = ALL_STORES.map(store => {
  const active = (state.shoppingPrefs.stores || []).includes(store);
- return `<button type="button" onclick="toggleStorePref('${encodeURIComponent(store)}')" class="text-[11px] px-2.5 py-1.5 rounded-full border font-semibold transition ${active ? "bg-[#231F1D] text-white border-[#231F1D]" : "bg-white text-[#594E47] border-[#DDD4C8]"}">${active ? "✓ " : "+ "}${store}</button>`;
+ return `<button type="button" onclick="toggleStorePref('${encodeURIComponent(store)}')" class="text-[11px] px-2.5 py-1.5 rounded-full border font-semibold transition ${active ? "bg-[#12100E] text-white border-[#12100E]" : "bg-white text-[#594E47] border-[#DCD4C8]"}">${active ? "✓ " : "+ "}${store}</button>`;
  }).join("");
 
  renderChipGroup("chips_proPrefs", PROFILE_OPTIONS.proPrefs, p.proPrefs, true, "toggleMultiOption", "proPrefs");
@@ -482,7 +483,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const box = document.getElementById("hairModeChipsBox");
  box.innerHTML = HAIR_PROTECTIVE_MODES.map(m => {
  const active = state.currentHairState === m;
- return `<button type="button" onclick="setHairState('${encodeURIComponent(m)}')" class="text-[11px] px-2.5 py-1 rounded-full border font-semibold ${active ? "bg-[#A9772B] text-white border-[#A9772B]" : "bg-white text-[#594E47] border-[#DDD4C8]"}">${active ? "✓ " : ""}${m}</button>`;
+ return `<button type="button" onclick="setHairState('${encodeURIComponent(m)}')" class="text-[11px] px-2.5 py-1 rounded-full border font-semibold ${active ? "bg-[#B87D24] text-white border-[#B87D24]" : "bg-white text-[#594E47] border-[#DCD4C8]"}">${active ? "✓ " : ""}${m}</button>`;
  }).join("");
  }
 
@@ -498,7 +499,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  for (let i = 1; i <= 5; i++) {
  document.getElementById(`step-${i}`).classList.toggle("hidden", i !== step);
  const pill = document.getElementById(`stp-${i}`);
- pill.className = i === step ? "py-1.5 rounded-lg bg-[#231F1D] text-white" : "py-1.5 rounded-lg bg-white border border-[#DDD4C8]";
+ pill.className = i === step ? "py-1.5 rounded-lg bg-[#12100E] text-white" : "py-1.5 rounded-lg bg-white border border-[#DCD4C8]";
  }
  document.getElementById("stepNumLabel").textContent = step;
  document.getElementById("builderProgressBar").style.width = `${step * 20}%`;
@@ -766,14 +767,14 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const box = document.getElementById("triggerChipsBox");
  box.innerHTML = TRIGGER_FACTORS.map(t => {
  const active = state.activeTriggers.includes(t.label);
- return `<button type="button" onclick="toggleTrigger('${encodeURIComponent(t.label)}')" class="text-[11px] px-2.5 py-1 rounded-full border font-semibold ${active ? "bg-[#231F1D] text-white border-[#231F1D]" : "bg-white text-[#594E47] border-[#DDD4C8]"}">${active ? "✓ " : "+ "}${t.label}</button>`;
+ return `<button type="button" onclick="toggleTrigger('${encodeURIComponent(t.label)}')" class="text-[11px] px-2.5 py-1 rounded-full border font-semibold ${active ? "bg-[#12100E] text-white border-[#12100E]" : "bg-white text-[#594E47] border-[#DCD4C8]"}">${active ? "✓ " : "+ "}${t.label}</button>`;
  }).join("");
- const chemBox = document.getElementById("hairChemistryBox"); if (chemBox) chemBox.innerHTML = BLACK_HAIR_CHEMISTRY_RULES.map(c => `<div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9]"><div class="font-bold text-[#8A5E1B]">${escapeAttr(c.title)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(c.note)}</div></div>`).join("");
- document.getElementById("stylingReferenceBox").innerHTML = STYLING_REFERENCE_GUIDE.map(sg => `<div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9]"><div class="font-bold text-[#231F1D]">${escapeAttr(sg.title)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(sg.note)}</div></div>`).join("");
- document.getElementById("proGuidanceBox").innerHTML = PRO_CATEGORIES.map(pc => `<div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9]"><div class="font-bold text-[#A9772B]">${escapeAttr(pc.provider)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(pc.focus)}</div></div>`).join("");
+ const chemBox = document.getElementById("hairChemistryBox"); if (chemBox) chemBox.innerHTML = BLACK_HAIR_CHEMISTRY_RULES.map(c => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0]"><div class="font-bold text-[#8E5D14]">${escapeAttr(c.title)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(c.note)}</div></div>`).join("");
+ document.getElementById("stylingReferenceBox").innerHTML = STYLING_REFERENCE_GUIDE.map(sg => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0]"><div class="font-bold text-[#12100E]">${escapeAttr(sg.title)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(sg.note)}</div></div>`).join("");
+ document.getElementById("proGuidanceBox").innerHTML = PRO_CATEGORIES.map(pc => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0]"><div class="font-bold text-[#B87D24]">${escapeAttr(pc.provider)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(pc.focus)}</div></div>`).join("");
  document.getElementById("rootCauseCardsBox").innerHTML = TRIGGER_FACTORS.map(t => {
  const active = state.activeTriggers.includes(t.label);
- return `<div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] flex items-start justify-between gap-2"><div><div class="text-xs font-bold">${escapeAttr(t.label)} <span class="text-[10px] uppercase text-[#726862]">(${escapeAttr(t.domain)})</span></div><div class="text-xs text-[#594E47] mt-0.5">${escapeAttr(t.note)}</div></div><button type="button" onclick="toggleTrigger('${encodeURIComponent(t.label)}')" class="text-[11px] font-semibold px-2 py-1 rounded-lg border shrink-0 ${active ? "bg-[#231F1D] text-white" : "bg-white"}">${active ? "Active" : "Track"}</button></div>`;
+ return `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0] flex items-start justify-between gap-2"><div><div class="text-xs font-bold">${escapeAttr(t.label)} <span class="text-[10px] uppercase text-[#726862]">(${escapeAttr(t.domain)})</span></div><div class="text-xs text-[#594E47] mt-0.5">${escapeAttr(t.note)}</div></div><button type="button" onclick="toggleTrigger('${encodeURIComponent(t.label)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border shrink-0 ${active ? "bg-[#12100E] text-white" : "bg-white"}">${active ? "Active" : "Track"}</button></div>`;
  }).join("");
  }
 
@@ -888,7 +889,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
    if (!force && fingerprint === (state.profile.scentInventoryFingerprint || "")) return;
    scentProfileRefreshInProgress = true;
    const summary = document.getElementById("scentProfileSummary");
-   if (summary) summary.insertAdjacentHTML("beforeend", `<div id="scentProfileBuildStatus" class="mt-2 text-[10px] text-[#8A5E1B]">Learning your scent preferences from My Stash…</div>`);
+   if (summary) summary.insertAdjacentHTML("beforeend", `<div id="scentProfileBuildStatus" class="mt-2 text-[10px] text-[#8E5D14]">Learning your scent preferences from My Stash…</div>`);
    try {
      const res = await fetch("/api/analyze", {
        method: "POST", headers: { "Content-Type": "application/json" },
@@ -1771,7 +1772,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         if (!domainItems.length) return null;
         const hit = domainItems.find(x => {
           const cls = x.verifiedRole ? x : classifyProductIdentity(x);
-          if (!cls.roleVerified || cls.verifiedRole === 'unverified_role') return false;
+          if (!cls.roleVerified || cls.verifiedRole === 'unverified_role' || cls.verifiedRole === 'hair_wig_adhesive') return false;
+          if (/lace melt|melt spray|wig glue|lace glue|wig bond|bonding glue/i.test(`${x.name || ''} ${cls.category || ''}`)) return false;
           const cat = String(cls.category || x.category || '').trim();
           const full = `${cat} ${cls.productFunction || ''} ${x.name || ''}`;
           if (!cat || /other|unclassified/i.test(cat)) return false;
@@ -1804,7 +1806,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         const isProtective = /wig|braid|cornrow|weave|twist|loc/.test(String(checkinContext.hairState) + ' ' + hairText);
 
         const cleanseProd = hasScalpBuildup
-          ? (findDomainProduct('hair', /clarifying|chelating|shampoo|wig.*scalp/i, /conditioner(?!.*shampoo)|dye|relaxer/i, ['hair_chelating_cleanse', 'hair_cleanse', 'hair_wig_scalp']) || findDomainProduct('hair', /shampoo/i, /conditioner(?!.*shampoo)|dye|relaxer/i, ['hair_cleanse', 'hair_chelating_cleanse']))
+          ? (findDomainProduct('hair', /clarifying|chelating|shampoo|wig.*scalp/i, /conditioner(?!.*shampoo)|dye|relaxer/i, ['hair_chelating_cleanse', 'hair_cleanse', 'hair_wig_braid_care']) || findDomainProduct('hair', /shampoo/i, /conditioner(?!.*shampoo)|dye|relaxer/i, ['hair_cleanse', 'hair_chelating_cleanse']))
           : findDomainProduct('hair', /shampoo|cleanser/i, /conditioner(?!.*shampoo)|dye|relaxer/i, ['hair_cleanse', 'hair_chelating_cleanse']);
         hairRoutine.push(step(
           hasScalpBuildup ? 'Wash Day Step 1: Chelating / Scalp Cleanse' : 'Wash Day Step 1: Gentle Sulfate-Free Cleanse',
@@ -1852,7 +1854,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
             true
           ));
         } else {
-          const stylerProd = findDomainProduct('hair', /setting mousse|foam|lotion|hair gel|edge control|oil sheen/i, /dye|relaxer/i, ['hair_styler', 'hair_wig_scalp']);
+          const stylerProd = findDomainProduct('hair', /setting mousse|foam|lotion|hair gel|edge control|oil sheen/i, /dye|relaxer/i, ['hair_styler', 'hair_wig_braid_care']);
           hairRoutine.push(step(
             'Styling Step 5: Set & Finish',
             `Apply lightweight styler suited to ${checkinContext.stylingMethod} in clean sections and let set completely before separating.`,
@@ -2103,7 +2105,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           const verifiedMatches = inv.filter(x => {
             if (!x || !x.name || x.domain !== domain) return false;
             const cls = x.verifiedRole ? x : classifyProductIdentity(x);
-            if (!cls.roleVerified || cls.verifiedRole === 'unverified_role') return false;
+            if (!cls.roleVerified || cls.verifiedRole === 'unverified_role' || cls.verifiedRole === 'hair_wig_adhesive') return false;
+            if (/lace melt|melt spray|wig glue|lace glue|wig bond|bonding glue/i.test(`${x.name || ''} ${cls.category || ''}`)) return false;
             return aiProd.toLowerCase().includes(String(x.name).toLowerCase());
           });
           if (verifiedMatches.length > 1) {
@@ -2286,7 +2289,17 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
     }
 
 
-    function toggleRoutineStepDone(domain, idx) {
+   
+    function clearRoutineSubTabDone(domain) {
+      if (!state.completedSteps || typeof state.completedSteps !== "object") return;
+      Object.keys(state.completedSteps).forEach((k) => {
+        if (k.startsWith(`${domain}:`)) delete state.completedSteps[k];
+      });
+      saveState();
+      renderAIRoutine(state.lastAIRoutine || buildConcernRoutinePlan());
+    }
+
+ function toggleRoutineStepDone(domain, idx) {
       if (!state.completedSteps || typeof state.completedSteps !== "object") state.completedSteps = {};
       const key = `${domain}:${idx}`;
       state.completedSteps[key] = !state.completedSteps[key];
@@ -2390,7 +2403,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           }
         }
         return rec
-          ? `<div class="mt-1.5 text-[11px] text-[#8A5E1B]"><strong>Suggested Store Pick:</strong> ${escapeAttr(rec.name)}${rec.reason ? ` — ${escapeAttr(rec.reason)}` : ''}</div>`
+          ? `<div class="mt-1.5 text-[11px] text-[#8E5D14]"><strong>Suggested Store Pick:</strong> ${escapeAttr(rec.name)}${rec.reason ? ` — ${escapeAttr(rec.reason)}` : ''}</div>`
           : '';
       };
 
@@ -2403,12 +2416,12 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           <div class="studio-card p-4 space-y-2.5 text-xs">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-bold">No ${escapeAttr(domainLabels[activeSub])} Routine Generated Yet</h3>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(domainLabels[activeSub])}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(domainLabels[activeSub])}</span>
             </div>
             <p class="text-[#594E47]">No ${escapeAttr(domainLabels[activeSub].toLowerCase())} concerns or check-in triggers are selected right now. Select concerns in <strong>Profile &amp; Pro</strong> or tap symptoms/triggers in <strong>Check-In</strong>, then tap <strong>Build Routines</strong>.</p>
             <div class="flex gap-2 pt-1">
-              <button type="button" onclick="switchTab('profile')" class="px-3 py-2 rounded-xl bg-[#231F1D] text-white font-semibold">Open Profile Builder</button>
-              <button type="button" onclick="switchTab('checkin')" class="px-3 py-2 rounded-xl border border-[#DDD4C8] bg-[#FAF8F5] font-semibold">Back to Check-In</button>
+              <button type="button" onclick="switchTab('profile')" class="px-3 py-2 rounded-xl bg-[#12100E] text-white font-semibold">Open Profile Builder</button>
+              <button type="button" onclick="switchTab('checkin')" class="px-3 py-2 rounded-xl border border-[#DCD4C8] bg-[#FAF6F0] font-semibold">Back to Check-In</button>
             </div>
           </div>
         `;
@@ -2420,10 +2433,10 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         : "";
 
       const compatHtml = `
-        <div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] space-y-1 text-xs">
-          <div class="font-bold text-[#231F1D]">🧪 Ingredient &amp; Formula Compatibility (${escapeAttr(domainLabels[activeSub])})</div>
+        <div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0] space-y-1 text-xs">
+          <div class="font-bold text-[#12100E]">🧪 Ingredient &amp; Formula Compatibility (${escapeAttr(domainLabels[activeSub])})</div>
           <p class="text-[#594E47]">${escapeAttr(compatReport.summary)}</p>
-          ${compatReport.warnings.length ? `<ul class="list-disc pl-5 text-[11px] text-[#8A5E1B] space-y-0.5 pt-0.5">${compatReport.warnings.map(w => `<li>${escapeAttr(w)}</li>`).join("")}</ul>` : ""}
+          ${compatReport.warnings.length ? `<ul class="list-disc pl-5 text-[11px] text-[#8E5D14] space-y-0.5 pt-0.5">${compatReport.warnings.map(w => `<li>${escapeAttr(w)}</li>`).join("")}</ul>` : ""}
         </div>
       `;
 
@@ -2435,27 +2448,27 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
               <div class="text-[11px] text-[#675E57] mt-0.5">${(() => {
                 const doneCount = activeSteps.filter((_, i) => Boolean(state.completedSteps && state.completedSteps[`${activeSub}:${i}`])).length;
                 const stashCount = activeSteps.filter(s => /\(From Stash\)/i.test(String(s.productUsed || ""))).length;
-                return `${activeSteps.length} step(s) • ${doneCount} completed • ${stashCount} from Stash`;
+                return `${activeSteps.length} step(s) • ${doneCount} done • ${stashCount} from Stash`;
               })()}</div>
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${state.lowEnergyMode ? "bg-emerald-100 text-emerald-900" : "bg-[#FAF8F5] border border-[#DDD4C8] text-[#594E47]"}">${state.lowEnergyMode ? "🌱 Short (Essential Steps)" : "🔋 Full Routine"}</span>
-              ${activeSub === "hair" ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(state.currentHairState)}</span>` : ""}
+            <div class="flex items-center gap-1.5 flex-wrap">${(() => { const dCnt = activeSteps.filter((_, i) => Boolean(state.completedSteps && state.completedSteps[`${activeSub}:${i}`])).length; return dCnt > 0 ? `<button type="button" onclick="clearRoutineSubTabDone('${activeSub}')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-[#8E5D14] border border-amber-200">Reset Done (${dCnt})</button>` : ""; })()}
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${state.lowEnergyMode ? "bg-emerald-100 text-emerald-900" : "bg-[#FAF6F0] border border-[#DCD4C8] text-[#594E47]"}">${state.lowEnergyMode ? "🌱 Short (Essential Steps)" : "🔋 Full Routine"}</span>
+              ${activeSub === "hair" ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(state.currentHairState)}</span>` : ""}
             </div>
           </div>
 
           ${fallbackBannerHtml}
           ${compatHtml}
 
-          ${linkedRootCauses.length ? `<div class="space-y-1.5"><h4 class="text-xs font-bold uppercase text-[#726862]">Root Causes &amp; Routine Fixes</h4>${linkedRootCauses.map(rc => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs space-y-1"><div class="font-bold">${escapeAttr(rc.cause)}</div><div class="text-[#594E47]">${escapeAttr(rc.fix)}</div><div class="text-[11px] font-semibold text-[#8A5E1B]">Routine Step: ${escapeAttr(rc.stepName)} • Fix Product: ${escapeAttr(rc.productFix)}</div></div>`).join("")}</div>` : ""}
+          ${linkedRootCauses.length ? `<div class="space-y-1.5"><h4 class="text-xs font-bold uppercase text-[#726862]">Root Causes &amp; Routine Fixes</h4>${linkedRootCauses.map(rc => `<div class="p-2.5 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0] text-xs space-y-1"><div class="font-bold">${escapeAttr(rc.cause)}</div><div class="text-[#594E47]">${escapeAttr(rc.fix)}</div><div class="text-[11px] font-semibold text-[#8E5D14]">Routine Step: ${escapeAttr(rc.stepName)} • Fix Product: ${escapeAttr(rc.productFix)}</div></div>`).join("")}</div>` : ""}
 
           ${activeSub === "hair" ? `<div class="space-y-2">
-            <h4 class="text-xs font-bold uppercase text-[#8A5E1B]">Hair, Scalp &amp; Protective Style Routine</h4>
+            <h4 class="text-xs font-bold uppercase text-[#8E5D14]">Hair, Scalp &amp; Protective Style Routine</h4>
             <p class="text-xs text-[#726862]">${escapeAttr(cleanFalseStashLackNote(sourceR.hairAssessment) || fallbackPlan.hairAssessment)}</p>
             ${finalHairSteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`hair:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('hair', ${idx})" class="mt-0.5 accent-[#9C6621]" /><div class="flex-1 min-w-0"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#9C6621] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "hair")}</div></label></div>`; }).join("")}
           </div>
           ${(() => { const guide = buildPersonalizedStylingGuide(); return `<div class="p-3 rounded-xl bg-[#F8F3EA]/70 border border-[#E5D7C1] space-y-2 text-xs">
-            <div class="font-bold text-[#8A5E1B]">🔥 Styling &amp; Roller Guide — ${escapeAttr(guide.mode)}</div>
+            <div class="font-bold text-[#8E5D14]">🔥 Styling &amp; Roller Guide — ${escapeAttr(guide.mode)}</div>
             <div class="text-[11px] text-[#726862]">Matched to your current hair state${guide.texture ? `, ${escapeAttr(guide.texture)}` : ''}${guide.chemistry ? `, ${escapeAttr(guide.chemistry)}` : ''}${guide.issues ? `, and ${escapeAttr(guide.issues)}` : ''}.</div>
             <div><strong>Hairstyles to try now:</strong><ul class="list-disc pl-5 mt-1 space-y-1">${guide.styles.map(x => `<li>${escapeAttr(x)}</li>`).join('')}</ul></div>
             <div><strong>Prep &amp; Protection:</strong> ${escapeAttr(guide.prep)}</div>
@@ -2474,9 +2487,9 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
             ${finalBodySteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`body:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('body', ${idx})" class="mt-0.5 accent-[#5A2E66]" /><div class="flex-1 min-w-0"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#5A2E66] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "body")}</div></label></div>`; }).join("")}
           </div>` : ""}
 
-          ${(!(state.profile.proPrefs || []).includes("At-Home Care Only Right Now") && sourceR.proTreatments && sourceR.proTreatments.length) ? `<div class="space-y-1.5 pt-2 border-t border-[#EAE3D9]"><h4 class="text-xs font-bold uppercase text-[#231F1D]">Salon, Dermatologist &amp; Esthetician Suggestions</h4>${sourceR.proTreatments.map(pt => `<div class="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE3D9] text-xs"><div class="flex justify-between font-bold"><span class="text-[#A9772B]">${escapeAttr(pt.provider)}: ${escapeAttr(pt.treatment)}</span><span class="text-[10px] text-[#726862]">${escapeAttr(pt.cadence || "")}</span></div><div class="text-[#594E47] mt-0.5">${escapeAttr(cleanFalseStashLackNote(pt.why))}</div></div>`).join("")}</div>` : ""}
+          ${(!(state.profile.proPrefs || []).includes("At-Home Care Only Right Now") && sourceR.proTreatments && sourceR.proTreatments.length) ? `<div class="space-y-1.5 pt-2 border-t border-[#E2DBD0]"><h4 class="text-xs font-bold uppercase text-[#12100E]">Salon, Dermatologist &amp; Esthetician Suggestions</h4>${sourceR.proTreatments.map(pt => `<div class="p-2.5 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0] text-xs"><div class="flex justify-between font-bold"><span class="text-[#B87D24]">${escapeAttr(pt.provider)}: ${escapeAttr(pt.treatment)}</span><span class="text-[10px] text-[#726862]">${escapeAttr(pt.cadence || "")}</span></div><div class="text-[#594E47] mt-0.5">${escapeAttr(cleanFalseStashLackNote(pt.why))}</div></div>`).join("")}</div>` : ""}
 
-          ${additionsList.length ? `<div class="space-y-1.5 pt-2 border-t border-[#EAE3D9]"><h4 class="text-xs font-bold uppercase text-[#9A3412]">Recommended ${escapeAttr(domainLabels[activeSub])} Store Picks</h4>${additionsList.map(m => `<div class="p-2 rounded-lg bg-amber-50/70 text-xs flex justify-between items-start gap-2"><div><strong>${escapeAttr(m.name)}</strong> ${(m.bestStore || m.store) ? `(${escapeAttr(m.bestStore || m.store)})` : ""}<div class="text-[#594E47]">${escapeAttr(cleanFalseStashLackNote(m.reason || m.whyItFits))}</div></div><span class="font-bold text-[#8A5E1B] shrink-0">${escapeAttr(m.estimatedPrice || m.price || (Number.isFinite(Number(m.numericPrice)) && Number(m.numericPrice) > 0 ? `$${Number(m.numericPrice).toFixed(2)}` : ""))}</span></div>`).join("")}</div>` : ""}
+          ${additionsList.length ? `<div class="space-y-1.5 pt-2 border-t border-[#E2DBD0]"><h4 class="text-xs font-bold uppercase text-[#9A3412]">Recommended ${escapeAttr(domainLabels[activeSub])} Store Picks</h4>${additionsList.map(m => `<div class="p-2 rounded-lg bg-amber-50/70 text-xs flex justify-between items-start gap-2"><div><strong>${escapeAttr(m.name)}</strong> ${(m.bestStore || m.store) ? `(${escapeAttr(m.bestStore || m.store)})` : ""}<div class="text-[#594E47]">${escapeAttr(cleanFalseStashLackNote(m.reason || m.whyItFits))}</div></div><span class="font-bold text-[#8E5D14] shrink-0">${escapeAttr(m.estimatedPrice || m.price || (Number.isFinite(Number(m.numericPrice)) && Number(m.numericPrice) > 0 ? `$${Number(m.numericPrice).toFixed(2)}` : ""))}</span></div>`).join("")}</div>` : ""}
         </div>
       `;
     }
@@ -2532,14 +2545,14 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
      status.textContent = `Looking for a reliable match for “${queryName}”…`;
      status.classList.remove('hidden');
      status.classList.remove('text-red-700');
-     status.classList.add('text-[#8A5E1B]');
+     status.classList.add('text-[#8E5D14]');
    }
 
    const finish = (message, isError = false) => {
      if (status) {
        status.textContent = message;
-       status.classList.remove('hidden', 'text-red-700', 'text-[#8A5E1B]');
-       status.classList.add(isError ? 'text-red-700' : 'text-[#8A5E1B]');
+       status.classList.remove('hidden', 'text-red-700', 'text-[#8E5D14]');
+       status.classList.add(isError ? 'text-red-700' : 'text-[#8E5D14]');
      }
    };
 
@@ -2928,6 +2941,24 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  .replace(/>/g, "&gt;");
  }
 
+
+    function updateEditCategoryOptions(id) {
+      const domEl = document.getElementById(`edit-domain-${id}`);
+      const catEl = document.getElementById(`edit-category-${id}`);
+      if (!domEl || !catEl) return;
+      const d = domEl.value;
+      const groups = {
+        hair: STASH_CATEGORIES.filter(c => !/^(Face |Sunscreen|Body |Deodorant|Perfume|Unclassified)/i.test(c)),
+        skin: STASH_CATEGORIES.filter(c => /^(Face |Sunscreen)/i.test(c)),
+        body: STASH_CATEGORIES.filter(c => /^(Body |Deodorant|Perfume)/i.test(c)),
+        unclassified: ["Unclassified / Needs Review", "Other"]
+      };
+      const opts = groups[d] || STASH_CATEGORIES;
+      const prev = catEl.value;
+      catEl.innerHTML = opts.map(c => `<option value="${escapeAttr(c)}">${escapeAttr(c)}</option>`).join("");
+      catEl.value = opts.includes(prev) ? prev : (opts[0] || "Other");
+    }
+
  function saveEditProduct(id) {
  const idx = (state.inventory || []).findIndex(item => item.id === id);
  if (idx === -1) return;
@@ -3013,25 +3044,25 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  `<option value="${escapeAttr(c)}" ${i.category === c ? "selected" : ""}>${escapeAttr(c)}</option>`
  ).join("");
  return `
- <div class="studio-card p-3.5 space-y-2 border-[#A9772B]">
- <div class="text-[11px] font-bold uppercase text-[#8A5E1B]">Editing Stash Item</div>
- <input id="edit-name-${i.id}" type="text" value="${escapeAttr(i.name)}" placeholder="Product name..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditProduct('${i.id}');}" class="w-full text-xs border border-[#DDD4C8] rounded-lg p-2 bg-[#FAF8F5]" />
- <input id="edit-brand-${i.id}" type="text" value="${escapeAttr(i.brand || "")}" placeholder="Brand (optional, improves fragrance & ingredient lookup)..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditProduct('${i.id}');}" class="w-full text-xs border border-[#DDD4C8] rounded-lg p-2 bg-[#FAF8F5]" />
+ <div class="studio-card p-3.5 space-y-2 border-[#B87D24]">
+ <div class="text-[11px] font-bold uppercase text-[#8E5D14]">Editing Stash Item</div>
+ <input id="edit-name-${i.id}" type="text" value="${escapeAttr(i.name)}" placeholder="Product name..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditProduct('${i.id}');}" class="w-full text-xs border border-[#DCD4C8] rounded-lg p-2 bg-[#FAF6F0]" />
+ <input id="edit-brand-${i.id}" type="text" value="${escapeAttr(i.brand || "")}" placeholder="Brand (optional, improves fragrance & ingredient lookup)..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditProduct('${i.id}');}" class="w-full text-xs border border-[#DCD4C8] rounded-lg p-2 bg-[#FAF6F0]" />
  <div class="grid grid-cols-2 gap-2">
- <select id="edit-domain-${i.id}" class="text-xs border border-[#DDD4C8] rounded-lg p-2 bg-white">
+ <select id="edit-domain-${i.id}" onchange="updateEditCategoryOptions('${i.id}')" class="text-xs border border-[#DCD4C8] rounded-lg p-2 bg-white">
  <option value="hair" ${i.domain === "hair" ? "selected" : ""}>Hair &amp; Styling</option>
  <option value="skin" ${i.domain === "skin" ? "selected" : ""}>Face Skin Care</option>
  <option value="body" ${i.domain === "body" ? "selected" : ""}>Body Care</option>
  <option value="unclassified" ${i.domain === "unclassified" ? "selected" : ""}>Unclassified / Needs Review</option>
  </select>
- <select id="edit-category-${i.id}" class="text-xs border border-[#DDD4C8] rounded-lg p-2 bg-white">
+ <select id="edit-category-${i.id}" class="text-xs border border-[#DCD4C8] rounded-lg p-2 bg-white">
  ${catOptions}
  </select>
  </div>
- <input id="edit-notes-${i.id}" type="text" value="${escapeAttr(i.notes || "")}" placeholder="Notes (optional)..." class="w-full text-xs border border-[#DDD4C8] rounded-lg p-2 bg-[#FAF8F5]" />
+ <input id="edit-notes-${i.id}" type="text" value="${escapeAttr(i.notes || "")}" placeholder="Notes (optional)..." class="w-full text-xs border border-[#DCD4C8] rounded-lg p-2 bg-[#FAF6F0]" />
  <div class="flex justify-end gap-2 pt-1">
- <button type="button" onclick="cancelEditProduct()" class="px-3 py-1.5 rounded-lg border border-[#DDD4C8] text-xs font-semibold bg-white">Cancel</button>
- <button type="button" onclick="saveEditProduct('${i.id}')" class="px-3 py-1.5 rounded-lg bg-[#231F1D] text-white text-xs font-semibold">Save Changes</button>
+ <button type="button" onclick="cancelEditProduct()" class="px-3 py-1.5 rounded-lg border border-[#DCD4C8] text-xs font-semibold bg-white">Cancel</button>
+ <button type="button" onclick="saveEditProduct('${i.id}')" class="px-3 py-1.5 rounded-lg bg-[#12100E] text-white text-xs font-semibold">Save Changes</button>
  </div>
  </div>
  `;
@@ -3040,17 +3071,17 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  return `
  <div class="studio-card p-3 flex items-start justify-between gap-2">
  <div class="min-w-0">
- <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(i.domain)} • ${escapeAttr(i.category)}</span>
+ <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(i.domain)} • ${escapeAttr(i.category)}</span>
  <div class="text-xs font-bold mt-1 break-words">${escapeAttr(i.name)}${i.brand ? ` <span class="font-normal text-[#726862]">(${escapeAttr(i.brand)})</span>` : ""}</div>
- <div class="text-[10px] text-[#8A5E1B] mt-0.5">${(() => { const methods = i.entryMethods || (i.entryMethod ? [i.entryMethod] : []); const hasScan = methods.includes('phone-scan'); const hasManual = methods.includes('manual'); if (hasScan && hasManual) return '📷 Scanned with phone + ✍️ Entered manually'; if (hasScan) return '📷 Scanned with phone'; if (hasManual) return '✍️ Entered manually'; return 'Saved product'; })()}</div>
+ <div class="text-[10px] text-[#8E5D14] mt-0.5">${(() => { const methods = i.entryMethods || (i.entryMethod ? [i.entryMethod] : []); const hasScan = methods.includes('phone-scan'); const hasManual = methods.includes('manual'); if (hasScan && hasManual) return '📷 Scanned with phone + ✍️ Entered manually'; if (hasScan) return '📷 Scanned with phone'; if (hasManual) return '✍️ Entered manually'; return 'Saved product'; })()}</div>
  ${(() => { const cls = i.productFunction ? i : classifyProductIdentity(i); return `<div class="text-[11px] mt-1 font-medium ${cls.roleVerified ? "text-[#2F5241]" : "text-amber-800"}">${cls.roleVerified ? "✓ Function: " : "⚠ "}${escapeAttr(cls.productFunction)}</div>`; })()}
  ${i.notes ? `<div class="text-[11px] text-[#726862] mt-0.5 break-words">${escapeAttr(i.notes)}</div>` : ""}
  </div>
- <div class="flex flex-wrap justify-end items-center gap-1 shrink-0">
- <button type="button" onclick="scanExistingProductLabel('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-[#A9772B]/40 bg-white text-[#8A5E1B]" aria-label="Scan label to update ${escapeAttr(i.name)}">📷 Scan</button>
- <button id="lookup-${escapeAttr(i.id)}" type="button" onclick="enrichStashItemByName('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-[#A9772B]/50 bg-[#F8F3EA] text-[#8A5E1B] disabled:cursor-wait" aria-label="Look up product details for ${escapeAttr(i.name)}">Lookup</button>
- <button type="button" onclick="startEditProduct('${i.id}')" class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-[#DDD4C8] bg-[#FAF8F5] text-[#231F1D]">Edit</button>
- <button type="button" onclick="removeProduct('${i.id}')" aria-label="Delete item" class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700">Delete</button>
+ <div class="flex flex-wrap justify-end items-center gap-1.5 shrink-0">
+ <button type="button" onclick="scanExistingProductLabel('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#B87D24]/40 bg-white text-[#8E5D14]" aria-label="Scan label to update ${escapeAttr(i.name)}">📷 Scan</button>
+ <button id="lookup-${escapeAttr(i.id)}" type="button" onclick="enrichStashItemByName('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#B87D24]/50 bg-[#F8F3EA] text-[#8E5D14] disabled:cursor-wait" aria-label="Look up product details for ${escapeAttr(i.name)}">Lookup</button>
+ <button type="button" onclick="startEditProduct('${i.id}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#DCD4C8] bg-[#FAF6F0] text-[#12100E]">Edit</button>
+ <button type="button" onclick="removeProduct('${i.id}')" aria-label="Delete item" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700">Delete</button>
  </div>
  </div>
  `;
@@ -3061,7 +3092,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const box = document.getElementById("storeChipsContainer");
  box.innerHTML = ALL_STORES.map(store => {
  const active = (state.shoppingPrefs.stores || []).includes(store);
- return `<button type="button" onclick="toggleStorePref('${encodeURIComponent(store)}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border ${active ? "bg-[#231F1D] text-white border-[#231F1D]" : "bg-white text-[#726862] border-[#DDD4C8]"}">${active ? "✓ " : "+ "}${store}</button>`;
+ return `<button type="button" onclick="toggleStorePref('${encodeURIComponent(store)}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border ${active ? "bg-[#12100E] text-white border-[#12100E]" : "bg-white text-[#726862] border-[#DCD4C8]"}">${active ? "✓ " : "+ "}${store}</button>`;
  }).join("");
  }
 
@@ -3102,7 +3133,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
    btn.classList.add('opacity-60', 'cursor-wait');
    status.textContent = 'Checking your profile, latest Check-In, Stash gaps, and preferred stores…';
    status.classList.remove('hidden', 'text-red-700');
-   status.classList.add('text-[#8A5E1B]');
+   status.classList.add('text-[#8E5D14]');
 
    try {
      persistTextFields();
@@ -3251,7 +3282,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  }
  const invNameSet = new Set((state.inventory || []).map(x => String(x && x.name || "").trim().toLowerCase()).filter(Boolean));
  const summaryBanner = (state.shopCompatibilitySummary || state.shopBudgetNote)
-   ? `<div class="studio-card p-3.5 bg-[#FAF8F5] border border-[#E5D7C1] space-y-1 text-xs">${state.shopCompatibilitySummary ? `<div><strong class="text-[#8A5E1B]">Active &amp; Layering Compatibility:</strong> <span class="text-[#594E47]">${escapeAttr(state.shopCompatibilitySummary)}</span></div>` : ""}${state.shopBudgetNote ? `<div class="text-[11px] text-[#726862]">${escapeAttr(state.shopBudgetNote)}</div>` : ""}</div>`
+   ? `<div class="studio-card p-3.5 bg-[#FAF6F0] border border-[#E5D7C1] space-y-1 text-xs">${state.shopCompatibilitySummary ? `<div><strong class="text-[#8E5D14]">Active &amp; Layering Compatibility:</strong> <span class="text-[#594E47]">${escapeAttr(state.shopCompatibilitySummary)}</span></div>` : ""}${state.shopBudgetNote ? `<div class="text-[11px] text-[#726862]">${escapeAttr(state.shopBudgetNote)}</div>` : ""}</div>`
    : "";
  list.innerHTML = summaryBanner + recs.map((r, idx) => {
    const isOwned = Boolean(r.owned) || invNameSet.has(String(r.name || "").trim().toLowerCase());
@@ -3260,8 +3291,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
    const reason = getProductReason(r);
    const scentMarkup = /perfume|scent|fragrance|cologne|body mist/i.test(String(r.category || "") + " " + String(r.domain || "")) ? `<div class="text-[11px] text-[#594E47]">${r.scentFamily ? `<strong>Family:</strong> ${escapeAttr(r.scentFamily)} · ` : ""}${r.notes ? `<strong>Notes:</strong> ${escapeAttr(Array.isArray(r.notes) ? r.notes.join(", ") : r.notes)} · ` : ""}${r.concentration ? `<strong>Type:</strong> ${escapeAttr(r.concentration)} · ` : ""}${r.wearProfile ? `<strong>Best for:</strong> ${escapeAttr(r.wearProfile)}` : ""}</div>` : "";
    const concernMarkup = concerns.length
-     ? `<div class="rounded-lg bg-[#FAF8F5] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8A5E1B]">Your selected ${escapeAttr(r.domain)} concerns</div><div class="text-[11px] text-[#594E47] mt-1">${concerns.map(escapeAttr).join(" · ")}</div><p class="text-[10px] text-[#726862] mt-1">This shows the concerns considered for this category; the product rationale above explains its intended role.</p></div>` : "";
-   return `<div class="studio-card p-3.5 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8A5E1B]">${escapeAttr(r.domain)} • ${escapeAttr(r.category)}</span><h4 class="text-sm font-bold mt-1">${escapeAttr(r.name)}</h4><div class="text-[11px] font-semibold text-[#231F1D]">Store: ${escapeAttr(r.bestStore || r.store || "Any")} ${(r.alsoAt) ? `• Also: ${escapeAttr(r.alsoAt)}` : ""}</div></div><div class="text-sm font-extrabold text-[#2E6F40] shrink-0">${escapeAttr(r.price || r.estimatedPrice || "")}</div></div>${r.setName ? `<div class="text-[11px] font-bold text-[#8A5E1B]">Complete set: ${escapeAttr(r.setName)} · ${Number(r.setItemCount || 0)} missing item(s) · $${Number(r.setTotal || 0).toFixed(2)} set completion estimate</div>` : ""}${isOwned ? `<div class="text-[11px] font-semibold text-emerald-700">Already in your stash</div>` : ""}<div class="rounded-lg border border-[#EAE3D9] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8A5E1B]">Why this product was selected</div><p class="text-xs text-[#594E47] mt-1">${escapeAttr(reason)}</p></div>${(r.useOrder || r.compatibilityNotes) ? `<div class="text-[11px] text-[#594E47] mt-1.5 space-y-0.5">${r.useOrder ? `<div><strong>Routine Order:</strong> ${escapeAttr(r.useOrder)}</div>` : ""}${r.compatibilityNotes ? `<div><strong>Compatibility &amp; Layering:</strong> ${escapeAttr(r.compatibilityNotes)}</div>` : ""}</div>` : ""}${scentMarkup}${concernMarkup}<div class="pt-1 flex justify-end">${isOwned ? "" : `<button type="button" onclick="addRecToStash(${idx})" class="text-xs font-semibold px-3 py-1 rounded-lg bg-[#FAF8F5] border border-[#DDD4C8]">+ Add to Stash</button>`}</div></div>`;
+     ? `<div class="rounded-lg bg-[#FAF6F0] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8E5D14]">Your selected ${escapeAttr(r.domain)} concerns</div><div class="text-[11px] text-[#594E47] mt-1">${concerns.map(escapeAttr).join(" · ")}</div><p class="text-[10px] text-[#726862] mt-1">This shows the concerns considered for this category; the product rationale above explains its intended role.</p></div>` : "";
+   return `<div class="studio-card p-3.5 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(r.domain)} • ${escapeAttr(r.category)}</span><h4 class="text-sm font-bold mt-1">${escapeAttr(r.name)}</h4><div class="text-[11px] font-semibold text-[#12100E]">Store: ${escapeAttr(r.bestStore || r.store || "Any")} ${(r.alsoAt) ? `• Also: ${escapeAttr(r.alsoAt)}` : ""}</div></div><div class="text-sm font-extrabold text-[#2E6F40] shrink-0">${escapeAttr(r.price || r.estimatedPrice || "")}</div></div>${r.setName ? `<div class="text-[11px] font-bold text-[#8E5D14]">Complete set: ${escapeAttr(r.setName)} · ${Number(r.setItemCount || 0)} missing item(s) · $${Number(r.setTotal || 0).toFixed(2)} set completion estimate</div>` : ""}${isOwned ? `<div class="text-[11px] font-semibold text-emerald-700">Already in your stash</div>` : ""}<div class="rounded-lg border border-[#E2DBD0] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8E5D14]">Why this product was selected</div><p class="text-xs text-[#594E47] mt-1">${escapeAttr(reason)}</p></div>${(r.useOrder || r.compatibilityNotes) ? `<div class="text-[11px] text-[#594E47] mt-1.5 space-y-0.5">${r.useOrder ? `<div><strong>Routine Order:</strong> ${escapeAttr(r.useOrder)}</div>` : ""}${r.compatibilityNotes ? `<div><strong>Compatibility &amp; Layering:</strong> ${escapeAttr(r.compatibilityNotes)}</div>` : ""}</div>` : ""}${scentMarkup}${concernMarkup}<div class="pt-1 flex justify-end">${isOwned ? "" : `<button type="button" onclick="addRecToStash(${idx})" class="text-xs font-semibold px-3 py-1 rounded-lg bg-[#FAF6F0] border border-[#DCD4C8]">+ Add to Stash</button>`}</div></div>`;
  }).join("");
  }
 
@@ -3317,7 +3348,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js?v=5.1.0").catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=5.5.0").catch(() => {});
  }
  }
 

@@ -288,15 +288,30 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({ error: 'GROQ_API_KEY is not set in Vercel Environment Variables.' });
-  }
+  const apiKey = String(process.env.GROQ_API_KEY || '').trim();
 
   try {
     const parsedBody = typeof req.body === 'string'
       ? JSON.parse(req.body || '{}')
       : (req.body && typeof req.body === 'object' ? req.body : {});
+    if (!apiKey && (parsedBody.mode || 'routine') === 'routine') {
+      return res.status(200).json({
+        result: buildFallbackRoutine({
+          currentHairState: parsedBody.currentHairState || 'Relaxed Hair (Out / Styled)',
+          selectedStylingMethod: parsedBody.selectedStylingMethod || 'None / Air Dry / Protective Set',
+          weather: parsedBody.weather || {},
+          activeTriggers: Array.isArray(parsedBody.activeTriggers) ? parsedBody.activeTriggers : [],
+          checkInNote: String(parsedBody.checkInNote || parsedBody.description || '').slice(0, 600),
+          profile: parsedBody.profile || {},
+          inventory: Array.isArray(parsedBody.inventory) ? parsedBody.inventory : []
+        }),
+        aiSource: 'missing-api-key',
+        aiError: 'GROQ_API_KEY is not set in Vercel Environment Variables.'
+      });
+    }
+    if (!apiKey) {
+      return res.status(500).json({ error: 'GROQ_API_KEY is not set in Vercel Environment Variables.' });
+    }
     const {
       mode = 'routine',
       description = '',

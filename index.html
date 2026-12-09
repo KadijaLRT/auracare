@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AuraCare" />
   <meta name="theme-color" content="#12100E" />
-  <link rel="manifest" href="/manifest.json?v=5.1.0" />
+  <link rel="manifest" href="/manifest.json?v=5.5.0" />
   <link rel="apple-touch-icon" href="/icon.svg" />
-  <title>AuraCare Studio v5.1.0</title>
+  <title>AuraCare Studio v5.5.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -51,7 +51,7 @@
       <div class="min-w-0">
         <div class="flex items-center gap-2">
           <span class="text-base font-extrabold tracking-tight text-white">AuraCare</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D49B38] text-[#12100E]">v5.1</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D49B38] text-[#12100E]">v5.5</span>
           <span id="profileStatusPill" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-950 text-amber-200 border border-amber-700/50 truncate">Blank Profile</span>
         </div>
         <p id="climateSummaryBar" class="text-[11px] text-[#B8AEA4] mt-0.5 truncate">Set city in Profile &amp; Pro for live weather &amp; AQI</p>
@@ -95,12 +95,12 @@
 
         <div class="space-y-1.5">
           <label class="block text-[11px] font-bold uppercase tracking-wider text-[#675E57]">1. Hair &amp; Protective Style State</label>
-          <div id="hairModeChipsBox" class="flex flex-wrap gap-1.5"></div>
+          <div id="hairModeChipsBox" class="flex flex-wrap gap-2"></div>
         </div>
 
         <div class="space-y-1.5">
           <label class="block text-[11px] font-bold uppercase tracking-wider text-[#675E57]">2. Styling / Roller / Heat Method</label>
-          <select id="stylingMethodSelect" onchange="updateStylingMethod(this.value)" class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF8F5] font-medium">
+          <select id="stylingMethodSelect" onchange="updateStylingMethod(this.value)" class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF6F0] font-medium">
             <option value="None / Air Dry / Protective Set">None / Air Dry / Protective Set</option>
             <option value="Curling Iron / Curling Wand (Heat)">Curling Iron / Curling Wand (Direct Heat)</option>
             <option value="Hot Rollers / Heated Setter">Hot Rollers / Heated Setter</option>
@@ -114,10 +114,10 @@
 
         <div class="space-y-1.5">
           <span class="block text-[11px] font-bold uppercase tracking-wider text-[#675E57]">3. Active Symptoms &amp; Triggers</span>
-          <div id="triggerChipsBox" class="flex flex-wrap gap-1.5"></div>
+          <div id="triggerChipsBox" class="flex flex-wrap gap-2"></div>
         </div>
 
-        <textarea id="checkinInput" rows="2" placeholder="Optional note (e.g., wash day tomorrow, tender edges, dry patches)..." class="w-full rounded-xl border border-[#DCD4C8] p-3 text-xs bg-[#FAF8F5]"></textarea>
+        <textarea id="checkinInput" rows="2" placeholder="Optional note (e.g., wash day tomorrow, tender edges, dry patches)..." class="w-full rounded-xl border border-[#DCD4C8] p-3 text-xs bg-[#FAF6F0]"></textarea>
 
         <div class="flex items-center gap-2">
           <label class="flex-1 cursor-pointer flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-dashed border-[#B87D24] bg-[#FDF8EE] text-xs font-semibold text-[#8E5D14]">
@@ -186,7 +186,7 @@
 
         <div class="pt-2.5 border-t border-[#E2DBD0] space-y-2">
           <div class="text-xs font-semibold">Add Product or Homemade Mix</div>
-          <input id="manName" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addManualProduct();}" placeholder="Product name..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF8F5]" />
+          <input id="manName" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addManualProduct();}" placeholder="Product name..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF6F0]" />
           <div class="grid grid-cols-2 gap-2">
             <select id="manDomain" onchange="updateManualCategoryOptions()" class="text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-white">
               <option value="hair">Hair &amp; Styling</option>
@@ -214,7 +214,7 @@
             <button type="button" onclick="filterStash('unclassified')" id="f-unclassified" class="py-1.5 px-1 rounded-xl bg-[#241F1B] border border-[#3A332D] text-[#E6DDD2] text-center truncate">❓ Review</button>
           </div>
         </div>
-                  <input id="stashSearchInput" type="search" oninput="renderStash()" placeholder="Search owned items by name, brand, or function..." class="w-full text-xs border border-[#DCD4C8] rounded-xl px-3 py-2 bg-[#FAF8F5]" />
+                  <input id="stashSearchInput" type="search" oninput="renderStash()" placeholder="Search owned items by name, brand, or function..." class="w-full text-xs border border-[#DCD4C8] rounded-xl px-3 py-2 bg-[#FAF6F0]" />
         <div id="stashList" class="space-y-2"></div>
       </div>
     </section>
@@ -228,10 +228,10 @@
         </div>
         <div class="space-y-1.5">
           <label class="block text-xs font-semibold">Preferred Stores</label>
-          <div id="storeChipsContainer" class="flex flex-wrap gap-1.5"></div>
+          <div id="storeChipsContainer" class="flex flex-wrap gap-2"></div>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1">
-          <select id="shopFocusSelect" class="text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF8F5]">
+          <select id="shopFocusSelect" class="text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF6F0]">
             <option value="All missing hair, styling, face & body essentials">All Stash Gaps (Hair + Face + Body)</option>
             <option value="Wig & braid extensions scalp care, edge protection & low-buildup moisture">Wig &amp; Braid Extension Care</option>
             <option value="Curling iron heat protectants & roller setting mousses/lotions">Curling Iron &amp; Roller Styling</option>
@@ -253,7 +253,7 @@
     <section id="tab-profile" class="hidden space-y-4">
       <div class="studio-card p-3 flex gap-1.5 text-xs font-semibold">
         <button type="button" onclick="setProfileSubTab('builder')" id="subtab-builder" class="flex-1 py-2 rounded-xl bg-[#12100E] text-white">Guided Profile</button>
-        <button type="button" onclick="setProfileSubTab('prostyle')" id="subtab-prostyle" class="flex-1 py-2 rounded-xl bg-[#FAF8F5] border border-[#DCD4C8] text-[#594E47]">Pro &amp; Chemistry Guide</button>
+        <button type="button" onclick="setProfileSubTab('prostyle')" id="subtab-prostyle" class="flex-1 py-2 rounded-xl bg-[#FAF6F0] border border-[#DCD4C8] text-[#594E47]">Pro &amp; Chemistry Guide</button>
       </div>
 
       <div id="profile-subview-builder" class="space-y-4">
@@ -276,14 +276,14 @@
 
         <div id="step-1" class="studio-card p-4 space-y-3">
           <h2 class="text-sm font-bold">1. Basics, Location &amp; Environment</h2>
-          <div><label class="block text-xs font-semibold mb-1.5">Age Range</label><div id="chips_ageRange" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Skin Tone &amp; Melanin Context</label><div id="chips_skinTone" class="flex flex-wrap gap-1.5"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Age Range</label><div id="chips_ageRange" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Skin Tone &amp; Melanin Context</label><div id="chips_skinTone" class="flex flex-wrap gap-2"></div></div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-xs font-semibold mb-1">City, State</label><input id="q_city" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="e.g., Bloomfield, CT" class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF8F5]" /></div>
+            <div><label class="block text-xs font-semibold mb-1">City, State</label><input id="q_city" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="e.g., Bloomfield, CT" class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF6F0]" /></div>
             <div><label class="block text-xs font-semibold mb-1">Auto-Detect</label><button type="button" onclick="useGPSForProfile()" class="w-full py-2.5 px-3 rounded-xl border border-[#B87D24] text-[#8E5D14] text-xs font-semibold">📍 Use Live GPS</button></div>
           </div>
-          <div><label class="block text-xs font-semibold mb-1.5">Schedule &amp; Environment</label><div id="chips_envFactors" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1">Allergies, Sensitivities, or Notes</label><input id="q_sensitivities" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="e.g., fragrance allergy, low iron, retinoid Rx..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF8F5]" /></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Schedule &amp; Environment</label><div id="chips_envFactors" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1">Allergies, Sensitivities, or Notes</label><input id="q_sensitivities" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="e.g., fragrance allergy, low iron, retinoid Rx..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF6F0]" /></div>
           <div class="flex justify-between items-center pt-1">
             <button type="button" onclick="saveProfileNow(false)" class="px-3 py-2 rounded-xl border border-[#DCD4C8] text-xs font-semibold">Save Progress</button>
             <button type="button" onclick="setBuilderStep(2)" class="px-4 py-2 rounded-xl bg-[#12100E] text-white text-xs font-semibold">Next: Hair →</button>
@@ -292,14 +292,14 @@
 
         <div id="step-2" class="studio-card p-4 space-y-3 hidden">
           <h2 class="text-sm font-bold">2. Hair Texture, Chemical History &amp; Styling</h2>
-          <div><label class="block text-xs font-semibold mb-1.5">Hair Texture &amp; Strand Width</label><div id="chips_hairTexture" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Chemical, Color &amp; Heat History</label><div id="chips_hairChemical" class="flex flex-wrap gap-1.5"></div><input id="q_hairColorDetail" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="Optional: exact color/chemical note..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2 bg-[#FAF8F5] mt-2" /></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Scalp &amp; Hair Problem Zones</label><div id="chips_hairIssues" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Wash Frequency</label><div id="chips_washFreq" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Hair Goals</label><div id="chips_hairGoals" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Protective Styles Worn</label><div id="chips_protectiveStyles" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Curling Tools &amp; Rollers</label><div id="chips_stylingTools" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1">Custom Hair Oil Blend / DIY</label><input id="q_customOilNotes" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="List custom oils if used..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF8F5]" /></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Hair Texture &amp; Strand Width</label><div id="chips_hairTexture" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Chemical, Color &amp; Heat History</label><div id="chips_hairChemical" class="flex flex-wrap gap-2"></div><input id="q_hairColorDetail" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="Optional: exact color/chemical note..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2 bg-[#FAF6F0] mt-2" /></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Scalp &amp; Hair Problem Zones</label><div id="chips_hairIssues" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Wash Frequency</label><div id="chips_washFreq" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Hair Goals</label><div id="chips_hairGoals" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Protective Styles Worn</label><div id="chips_protectiveStyles" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Curling Tools &amp; Rollers</label><div id="chips_stylingTools" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1">Custom Hair Oil Blend / DIY</label><input id="q_customOilNotes" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="List custom oils if used..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-[#FAF6F0]" /></div>
           <div class="flex justify-between pt-1">
             <button type="button" onclick="setBuilderStep(1)" class="px-3 py-2 rounded-xl border border-[#DCD4C8] text-xs font-semibold">← Back</button>
             <button type="button" onclick="setBuilderStep(3)" class="px-4 py-2 rounded-xl bg-[#12100E] text-white text-xs font-semibold">Next: Face →</button>
@@ -308,9 +308,9 @@
 
         <div id="step-3" class="studio-card p-4 space-y-3 hidden">
           <h2 class="text-sm font-bold">3. Face Skin Type &amp; Concerns</h2>
-          <div><label class="block text-xs font-semibold mb-1.5">Face Skin Type</label><div id="chips_faceType" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Face Concerns &amp; Goals</label><div id="chips_faceConcerns" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Routine Complexity</label><div id="chips_faceRoutinePref" class="flex flex-wrap gap-1.5"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Face Skin Type</label><div id="chips_faceType" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Face Concerns &amp; Goals</label><div id="chips_faceConcerns" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Routine Complexity</label><div id="chips_faceRoutinePref" class="flex flex-wrap gap-2"></div></div>
           <div class="flex justify-between pt-1">
             <button type="button" onclick="setBuilderStep(2)" class="px-3 py-2 rounded-xl border border-[#DCD4C8] text-xs font-semibold">← Back</button>
             <button type="button" onclick="setBuilderStep(4)" class="px-4 py-2 rounded-xl bg-[#12100E] text-white text-xs font-semibold">Next: Body →</button>
@@ -319,14 +319,14 @@
 
         <div id="step-4" class="studio-card p-4 space-y-3 hidden">
           <h2 class="text-sm font-bold">4. Body Care &amp; Personal Fragrance Profile</h2>
-          <div><label class="block text-xs font-semibold mb-1.5">Body Concerns</label><div id="chips_bodyConcerns" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Body Cleansing Preferences</label><div id="chips_bodyCleansePref" class="flex flex-wrap gap-1.5"></div></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Body Moisture, Powder &amp; Scent Style</label><div id="chips_bodyMoisturePref" class="flex flex-wrap gap-1.5"></div><input id="q_customBodyPowderNotes" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="Optional: homemade body powder recipe..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2 bg-[#FAF8F5] mt-2" /></div>
-          <div class="rounded-2xl border border-[#E2DBD0] bg-[#FAF8F5] p-3 space-y-3">
+          <div><label class="block text-xs font-semibold mb-1.5">Body Concerns</label><div id="chips_bodyConcerns" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Body Cleansing Preferences</label><div id="chips_bodyCleansePref" class="flex flex-wrap gap-2"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Body Moisture, Powder &amp; Scent Style</label><div id="chips_bodyMoisturePref" class="flex flex-wrap gap-2"></div><input id="q_customBodyPowderNotes" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="Optional: homemade body powder recipe..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2 bg-[#FAF6F0] mt-2" /></div>
+          <div class="rounded-2xl border border-[#E2DBD0] bg-[#FAF6F0] p-3 space-y-3">
             <div><h3 class="text-sm font-bold">🌸 Personal Fragrance Profile</h3><p class="text-[11px] text-[#675E57]">Matches fragrances within your hard budget cap across Burlington, Scentbird, Bath &amp; Body Works, and Amazon.</p></div>
-            <div><label class="block text-xs font-semibold mb-1.5">Scent Families</label><div id="chips_scentFamilies" class="flex flex-wrap gap-1.5"></div></div>
-            <div><label class="block text-xs font-semibold mb-1.5">Notes You Love</label><div id="chips_scentNotes" class="flex flex-wrap gap-1.5"></div></div>
-            <div><label class="block text-xs font-semibold mb-1.5">Occasions</label><div id="chips_scentOccasions" class="flex flex-wrap gap-1.5"></div></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Scent Families</label><div id="chips_scentFamilies" class="flex flex-wrap gap-2"></div></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Notes You Love</label><div id="chips_scentNotes" class="flex flex-wrap gap-2"></div></div>
+            <div><label class="block text-xs font-semibold mb-1.5">Occasions</label><div id="chips_scentOccasions" class="flex flex-wrap gap-2"></div></div>
             <div><label class="block text-xs font-semibold mb-1.5">Strength / Projection</label><select id="scentIntensitySelect" onchange="updateScentField('scentIntensity', this.value)" class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-white"><option value="">No preference</option><option>Skin scent / intimate</option><option>Soft / close to skin</option><option>Moderate / noticeable</option><option>Strong / long-lasting</option><option>Statement / room-filling</option></select></div>
             <div class="grid grid-cols-2 gap-2">
               <div><label class="block text-xs font-semibold mb-1">Max Price Per Fragrance</label><select id="scentBudgetSelect" onchange="updateScentField('scentBudget', this.value)" class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2.5 bg-white"><option value="15">Up to $15</option><option value="20">Up to $20</option><option value="30" selected>Up to $30</option><option value="40">Up to $40</option><option value="50">Up to $50</option><option value="75">Up to $75</option><option value="100">Up to $100</option><option value="150">Up to $150</option></select></div>
@@ -346,8 +346,8 @@
 
         <div id="step-5" class="studio-card p-4 space-y-3 hidden">
           <h2 class="text-sm font-bold">5. Stores &amp; Pro Care</h2>
-          <div><label class="block text-xs font-semibold mb-1.5">Preferred Stores</label><div id="chips_stores" class="flex flex-wrap gap-1.5"></div><input id="q_extraStores" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="Optional: other stores..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2 bg-[#FAF8F5] mt-2" /></div>
-          <div><label class="block text-xs font-semibold mb-1.5">Salon, Dermatologist &amp; Esthetician Preferences</label><div id="chips_proPrefs" class="flex flex-wrap gap-1.5"></div></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Preferred Stores</label><div id="chips_stores" class="flex flex-wrap gap-2"></div><input id="q_extraStores" type="text" oninput="persistTextFields()" onchange="persistTextFields()" onblur="persistTextFields()" placeholder="Optional: other stores..." class="w-full text-xs border border-[#DCD4C8] rounded-xl p-2 bg-[#FAF6F0] mt-2" /></div>
+          <div><label class="block text-xs font-semibold mb-1.5">Salon, Dermatologist &amp; Esthetician Preferences</label><div id="chips_proPrefs" class="flex flex-wrap gap-2"></div></div>
           <div class="flex items-center justify-between pt-2 gap-2">
             <button type="button" onclick="setBuilderStep(4)" class="px-3 py-2.5 rounded-xl border border-[#DCD4C8] text-xs font-semibold">← Back</button>
             <button type="button" onclick="completeProfileSetup()" class="flex-1 py-2.5 px-4 rounded-xl bg-[#B87D24] text-white text-xs font-bold">✓ Save Profile &amp; Go to Check-In</button>
@@ -362,8 +362,8 @@
           </div>
           <div id="profileSummaryBody" class="text-xs text-[#3D3530] space-y-1"></div>
           <div class="flex flex-wrap gap-2 pt-2 border-t border-[#E2DBD0]">
-            <button type="button" onclick="exportBackupJSON()" class="px-2.5 py-1.5 rounded-lg border border-[#DCD4C8] bg-[#FAF8F5] text-[11px] font-semibold">⬇ Copy Backup</button>
-            <button type="button" onclick="importBackupJSON()" class="px-2.5 py-1.5 rounded-lg border border-[#DCD4C8] bg-[#FAF8F5] text-[11px] font-semibold">⬆ Restore</button>
+            <button type="button" onclick="exportBackupJSON()" class="px-2.5 py-1.5 rounded-lg border border-[#DCD4C8] bg-[#FAF6F0] text-[11px] font-semibold">⬇ Copy Backup</button>
+            <button type="button" onclick="importBackupJSON()" class="px-2.5 py-1.5 rounded-lg border border-[#DCD4C8] bg-[#FAF6F0] text-[11px] font-semibold">⬆ Restore</button>
             <button type="button" onclick="wipeAllToBlank()" class="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-[11px] font-semibold">↺ Reset All</button>
           </div>
         </div>
@@ -398,6 +398,6 @@
     </div>
   </nav>
 
-  <script src="/app.js?v=5.1.0"></script>
+  <script src="/app.js?v=5.5.0"></script>
 </body>
 </html>
