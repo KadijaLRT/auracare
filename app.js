@@ -59,9 +59,24 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  ];
 
  const PRO_CATEGORIES = [
- { provider: "Salon", focus: "Bond building, color gloss/toning, steam hydration, silk press/roller sets, tension-free braid installs, and trims." },
- { provider: "Dermatologist", focus: "Medical scalp/hairline evaluation (traction vs. shedding), stubborn acne/eczema, or hyperpigmentation prescriptions." },
- { provider: "Esthetician", focus: "Barrier-supporting facials, gentle chemical/enzyme exfoliation, LED light therapy, and body treatments." }
+ {
+ provider: "Salon",
+ focus: "Bond building, pH-balancing/color glossing, steam hydration, roller/heat styling with thermal protection, low-tension braid/wig installs, and dusting/trims.",
+ prep: "Bring a list of current chemical/color history, recent relaxer/color dates, and your active Stash items so stylists avoid conflicting actives or high heat on fragile ends.",
+ escalate: "Ask for a strand test before chemical or high-heat services, and pause tight installs if you feel ongoing scalp soreness or temple pull."
+ },
+ {
+ provider: "Dermatologist",
+ focus: "Board-certified medical evaluation for scalp/hairline thinning or shedding, persistent acne, eczema/dermatitis, or stubborn hyperpigmentation.",
+ prep: "Note how long symptoms have lasted, what triggers or products seem to flare them, and any prescription or OTC actives you currently use.",
+ escalate: "Prioritize a dermatologist visit for sudden/patchy hair loss, painful or oozing scalp/skin lesions, rapid dark mark changes, or severe irritation."
+ },
+ {
+ provider: "Esthetician",
+ focus: "Barrier-first facials, gentle chemical/enzyme resurfacing, LED light therapy, and targeted body treatments tailored to melanin-rich skin.",
+ prep: "Share recent retinoid, exfoliating acid, or waxing dates (typically pause strong actives/waxing beforehand as advised) and list any known sensitivity triggers.",
+ escalate: "Avoid aggressive peels or harsh physical scrubbing when your barrier feels stinging, raw, or inflamed."
+ }
  ];
 
  const STASH_CATEGORIES = [
@@ -83,7 +98,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       { role: "hair_bond_protein", domain: "hair", category: "Bond Repair", label: "Disulfide Bond Builder / Protein Strengthener", fnSummary: "Rebuilds weakened disulfide/hydrogen bonds and reinforces fragile cuticles along relaxed, colored, or high-manipulation zones.", regex: /\b(bond|olaplex|k18|aphogee|protein|keratin|restructurizer|amino|strengthening treatment|epres)\b/i, exclude: /shampoo|conditioner|dye|relaxer|gel|edge/i },
       { role: "hair_deep_condition", domain: "hair", category: "Deep Conditioner", label: "Deep Conditioning & Slip Masque", fnSummary: "Penetrates the hair shaft with humectants and fatty alcohols to restore elasticity, softness, and detangling slip.", regex: /\b(deep condition|masque|hair mask|intensive moisture|steam mask|treatment mask)\b/i, exclude: /shampoo|leave[- ]?in|gel|edge|dye|relaxer/i },
       { role: "hair_condition", domain: "hair", category: "Conditioner", label: "Rinse-Out Moisture & Detangling Conditioner", fnSummary: "Smooths the cuticle, lowers wet combing friction, and restores pH balance after shampooing.", regex: /\b(conditioner|detangler|knot on my watch|slip)\b/i, exclude: /shampoo|leave[- ]?in|deep condition|gel|edge|dye|relaxer/i },
-      { role: "hair_heat_protect", domain: "hair", category: "Heat Protectant", label: "Thermal Heat Protectant", fnSummary: "Forms a heat-buffering silicone/polymer film to shield strands from thermal scorching during blow-drying, pressing, or curling.", regex: /\b(heat protect|thermal|blowout|silk press|flat iron|press|shield|beyond the zone|chi 44|tresemm[eé].*heat|kenra.*blow)\b/i, exclude: /shampoo|conditioner|dye|relaxer/i },
+      { role: "hair_heat_protect", domain: "hair", category: "Heat Protectant", label: "Thermal Heat Protectant", fnSummary: "Shields hair strands from thermal heat damage during blow-drying, flat ironing, or curling — not a protein treatment or moisture balancer.", regex: /\b(heat protect|thermal|blowout|silk press|flat iron|press|shield|beyond the zone|chi 44|tresemm[eé].*heat|kenra.*blow)\b/i, exclude: /shampoo|conditioner|dye|relaxer|protein|bond|leave[- ]?in|moisturizer/i },
       { role: "hair_leave_in", domain: "hair", category: "Leave-In / Mist", label: "Water-Based Leave-In Hydration / Mist", fnSummary: "Delivers lightweight water-based humectants and slip to keep strands and under-wig/braid hair hydrated between wash days.", regex: /\b(leave[- ]?in|hydrating mist|braid spray|refresher spray|daily moisturizer|hair milk|moisture milk)\b/i, exclude: /shampoo|conditioner(?!.*leave)|gel|edge|dye|relaxer/i },
       { role: "hair_seal_oil", domain: "hair", category: "Hair Oil / Sealant", label: "Lipid Sealant / Scalp & End Oil", fnSummary: "Seals moisture into damp ends and temples and reduces mechanical friction without replacing water-based hydration.", regex: /\b(hair oil|scalp oil|rosemary.*oil|castor|jojoba|argan|almond oil|serum|gloss|sealant|oil sheen)\b/i, exclude: /shampoo|conditioner|body oil|cleansing oil|makeup/i },
       { role: "hair_styler", domain: "hair", category: "Setting Mousse / Foam / Lotion", label: "Roller-Set / Curl Definition & Hold Styler", fnSummary: "Provides flexible polymer hold and frizz resistance for roller sets, twist-outs, braid-outs, or edge smoothing.", regex: /\b(mousse|setting foam|setting lotion|wrap lotion|curl defining|custard|gel|edge control|wax|pomade|lotta\s*body|nairobi|eco style|mielle.*mousse)\b/i, exclude: /shampoo|conditioner|body wash|shower gel/i },
@@ -113,6 +128,22 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       const rawDomain = String(item.domain || "").toLowerCase().trim();
       const rawCat = String(item.category || "").trim();
       const corpus = `${rawCat} ${item.brand || ""} ${item.name || ""} ${item.fullIngredients || ""} ${item.notes || ""}`.trim();
+
+      const nameOrIngText = `${item.name || ""} ${item.brand || ""} ${item.fullIngredients || ""} ${item.notes || ""}`.trim();
+      const byTextFirst = PRODUCT_FUNCTION_SPECS.find(s => {
+        if (["hair", "skin", "body"].includes(rawDomain) && s.domain !== rawDomain) return false;
+        if (s.exclude && s.exclude.test(nameOrIngText)) return false;
+        return s.regex.test(nameOrIngText);
+      });
+      if (byTextFirst) {
+        return {
+          domain: byTextFirst.domain,
+          category: byTextFirst.category,
+          verifiedRole: byTextFirst.role,
+          productFunction: `${byTextFirst.label}: ${byTextFirst.fnSummary}`,
+          roleVerified: true
+        };
+      }
 
       if (["hair", "skin", "body"].includes(rawDomain) && rawCat && !/^(other|unclassified)/i.test(rawCat)) {
         const byCat = PRODUCT_FUNCTION_SPECS.find(s => s.domain === rawDomain && s.category.toLowerCase() === rawCat.toLowerCase());
@@ -163,6 +194,20 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       };
     }
 
+
+    function applyProductClassification(item) {
+      if (!item || typeof item !== "object") return item;
+      const cls = classifyProductIdentity(item);
+      return {
+        ...item,
+        domain: cls.domain,
+        category: cls.category,
+        verifiedRole: cls.verifiedRole,
+        productFunction: cls.productFunction,
+        roleVerified: cls.roleVerified
+      };
+    }
+
  function createBlankState() {
  return {
  lowEnergyMode: false,
@@ -209,7 +254,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  profile: mergedProfile,
  shoppingPrefs: mergedShop,
  activeTriggers: Array.isArray(raw.activeTriggers) ? raw.activeTriggers : [],
- inventory: Array.isArray(raw.inventory) ? raw.inventory.map(item => { const cls = classifyProductIdentity(item); return { ...item, domain: cls.domain, category: cls.category, verifiedRole: cls.verifiedRole, productFunction: cls.productFunction, roleVerified: cls.roleVerified, entryMethods: Array.isArray(item.entryMethods) ? item.entryMethods : (item.entryMethod ? [item.entryMethod] : []) }; }) : [],
+ inventory: Array.isArray(raw.inventory) ? raw.inventory.map(item => { const cls = classifyProductIdentity(item); const stRaw = String(item?.stockStatus || "in_stock").toLowerCase(); const stockStatus = ["in_stock", "low", "empty"].includes(stRaw) ? stRaw : "in_stock"; return { ...item, stockStatus, domain: cls.domain, category: cls.category, verifiedRole: cls.verifiedRole, productFunction: cls.productFunction, roleVerified: cls.roleVerified, entryMethods: Array.isArray(item.entryMethods) ? item.entryMethods : (item.entryMethod ? [item.entryMethod] : []) }; }) : [],
  weather: { ...base.weather, ...(raw.weather && typeof raw.weather === "object" ? raw.weather : {}) },
  shopRecommendations: Array.isArray(raw.shopRecommendations) ? raw.shopRecommendations : []
  };
@@ -318,15 +363,41 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  init();
  }
 
- function setProfileSubTab(sub) {
- const bView = document.getElementById("profile-subview-builder");
- const pView = document.getElementById("profile-subview-prostyle");
- const bBtn = document.getElementById("subtab-builder");
- const pBtn = document.getElementById("subtab-prostyle");
- if (bView && pView) {
- bView.classList.toggle("hidden", sub !== "builder");
- pView.classList.toggle("hidden", sub !== "prostyle");
- }
+ 
+    function filterProGuideSections(section) {
+      const val = section || "all";
+      document.querySelectorAll("#profile-subview-prostyle [data-pro-section]").forEach((el) => {
+        const sec = el.getAttribute("data-pro-section");
+        el.classList.toggle("hidden", val !== "all" && sec !== val);
+      });
+    }
+
+    function setProfileSubTab(sub) {
+      const target = sub === "prostyle" ? "prostyle" : "builder";
+      const bView = document.getElementById("profile-subview-builder");
+      const pView = document.getElementById("profile-subview-prostyle");
+      const bBtn = document.getElementById("subtab-builder");
+      const pBtn = document.getElementById("subtab-prostyle");
+      const pms = document.getElementById("profileModeSelect");
+      if (pms) pms.value = target;
+      if (bView && pView) {
+        bView.classList.toggle("hidden", target !== "builder");
+        pView.classList.toggle("hidden", target !== "prostyle");
+      }
+      if (bBtn && pBtn) {
+        bBtn.className = target === "builder"
+          ? "py-1.5 rounded-xl bg-[#12100E] text-white"
+          : "py-1.5 rounded-xl bg-[#FAF6F0] border border-[#DCD4C8] text-[#594E47]";
+        pBtn.className = target === "prostyle"
+          ? "py-1.5 rounded-xl bg-[#12100E] text-white"
+          : "py-1.5 rounded-xl bg-[#FAF6F0] border border-[#DCD4C8] text-[#594E47]";
+      }
+      if (target === "prostyle" && typeof filterProGuideSections === "function") {
+        const pgSel = document.getElementById("proGuideFilterSelect");
+        if (pgSel) pgSel.value = "all";
+        filterProGuideSections("all");
+      }
+    }
  if (bBtn && pBtn) {
  bBtn.className = sub === "builder"
  ? "flex-1 py-2 rounded-xl bg-[#12100E] text-white"
@@ -342,7 +413,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  if (tab === "routines") {
    const resBox = document.getElementById("aiResultContainer");
    if (resBox && !resBox.innerHTML.trim()) {
-     renderAIRoutine(state.lastAIRoutine || buildConcernRoutinePlan());
+     const rds = document.getElementById("routineDomainSelect"); if (rds) rds.value = state.activeRoutineSubTab;
+      renderAIRoutine(state.lastAIRoutine || buildConcernRoutinePlan());
    }
  }
  ["checkin", "routines", "stash", "shop", "profile"].forEach(t => {
@@ -472,11 +544,39 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  renderChipGroup("chips_proPrefs", PROFILE_OPTIONS.proPrefs, p.proPrefs, true, "toggleMultiOption", "proPrefs");
  }
 
- function setHairState(modeLabel) {
+ 
+    function populateCheckinDropdowns() {
+      const hSel = document.getElementById("hairStateSelect");
+      if (hSel && typeof HAIR_PROTECTIVE_MODES !== "undefined") {
+        hSel.innerHTML = HAIR_PROTECTIVE_MODES.map(m => `<option value="${escapeAttr(m)}">${escapeAttr(m)}</option>`).join("");
+        hSel.value = state.currentHairState || HAIR_PROTECTIVE_MODES[0] || "";
+      }
+      const tSel = document.getElementById("primaryTriggerSelect");
+      if (tSel && typeof TRIGGER_FACTORS !== "undefined") {
+        tSel.innerHTML = `<option value="">Select a symptom or trigger to toggle...</option>` +
+          TRIGGER_FACTORS.map(t => `<option value="${escapeAttr(t.label)}">${escapeAttr(t.label)}</option>`).join("");
+      }
+    }
+
+    function updateHairStateFromSelect(val) {
+      if (!val) return;
+      setHairState(encodeURIComponent(val));
+    }
+
+    function toggleTriggerFromSelect(val) {
+      if (!val) return;
+      toggleTrigger(encodeURIComponent(val));
+      const tSel = document.getElementById("primaryTriggerSelect");
+      if (tSel) tSel.value = "";
+    }
+
+    function setHairState(modeLabel) {
  try { modeLabel = decodeURIComponent(modeLabel); } catch (_) {}
  state.currentHairState = modeLabel;
  saveState();
- renderHairModeChips();
+ populateCheckinDropdowns();
+      renderHairModeChips(); const hs = document.getElementById("hairStateSelect"); if (hs && state.currentHairState) hs.value = state.currentHairState;
+  if (typeof renderTriggers === "function") renderTriggers();
  }
 
  function renderHairModeChips() {
@@ -490,6 +590,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  function updateStylingMethod(val) {
  state.selectedStylingMethod = val;
  saveState();
+  if (typeof renderTriggers === "function") renderTriggers();
  }
 
  function setBuilderStep(step) {
@@ -501,7 +602,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const pill = document.getElementById(`stp-${i}`);
  pill.className = i === step ? "py-1.5 rounded-lg bg-[#12100E] text-white" : "py-1.5 rounded-lg bg-white border border-[#DCD4C8]";
  }
- document.getElementById("stepNumLabel").textContent = step;
+ document.getElementById("stepNumLabel").textContent = step; const bss = document.getElementById("builderStepSelect"); if (bss) bss.value = String(step);
  document.getElementById("builderProgressBar").style.width = `${step * 20}%`;
  const builderTop = document.getElementById("profile-subview-builder");
  if (builderTop && builderTop.scrollIntoView && !builderTop.classList.contains("hidden")) {
@@ -539,6 +640,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  state.profile.scentLikes = document.getElementById("q_scentLikes").value.trim();
  state.profile.scentAvoid = document.getElementById("q_scentAvoid").value.trim();
  state.shoppingPrefs.extraStores = document.getElementById("q_extraStores").value.trim();
+  const ciEl = document.getElementById("checkinInput"); if (ciEl) state.draftCheckInNote = ciEl.value.trim();
  saveState();
  renderProfileSummary();
  }
@@ -737,7 +839,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
     function saveCheckInSnapshot() {
       persistTextFields();
-      const note = document.getElementById("checkinInput").value.trim();
+        note,
+        photoAttached: Boolean(typeof pendingCheckinImage !== "undefined" && pendingCheckinImage)
       state.lastCheckIn = {
         savedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         hairState: state.currentHairState,
@@ -745,13 +848,32 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         triggers: [...(state.activeTriggers || [])],
         note
       };
+      state.draftCheckInNote = note;
       saveState();
       const banner = document.getElementById("checkinSavedBanner");
       const textEl = document.getElementById("checkinSavedText");
       if (banner && textEl) {
-        textEl.textContent = `Check-in saved at ${state.lastCheckIn.savedAt}.`;
+        const hLabel = state.lastCheckIn.hairState || "No hair state"; const sLabel = state.lastCheckIn.stylingMethod || "No styling method"; const trigSummary = state.lastCheckIn.triggers.length ? `${state.lastCheckIn.triggers.length} trigger(s)` : "no triggers"; const photoFlag = state.lastCheckIn.photoAttached ? " • photo attached" : ""; const noteFlag = state.lastCheckIn.note ? " • note saved" : ""; textEl.textContent = `Saved at ${state.lastCheckIn.savedAt}: ${hLabel} • ${sLabel} • ${trigSummary}${photoFlag}${noteFlag}.`;
         banner.classList.remove("hidden");
       }
+      if (typeof renderTriggers === "function") renderTriggers();
+    }
+
+    function clearCheckinNote() {
+      const el = document.getElementById("checkinInput");
+      if (el) el.value = "";
+      state.draftCheckInNote = "";
+      if (state.lastCheckIn) state.lastCheckIn.note = "";
+      saveState();
+      const sb = document.getElementById("checkinSavedBanner"); if (sb) sb.classList.add("hidden");
+      if (typeof renderTriggers === "function") renderTriggers();
+    }
+
+
+    function clearActiveTriggers() {
+      state.activeTriggers = [];
+      saveState();
+      renderTriggers();
     }
 
  function toggleTrigger(label) {
@@ -764,18 +886,19 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  }
 
  function renderTriggers() {
- const box = document.getElementById("triggerChipsBox");
+  const clrBtn = document.getElementById("clearTriggersBtn"); const cntEl = document.getElementById("activeTriggerCount"); const activeLen = Array.isArray(state.activeTriggers) ? state.activeTriggers.length : 0; if (cntEl) cntEl.textContent = String(activeLen); if (clrBtn) clrBtn.classList.toggle("hidden", activeLen === 0);
  box.innerHTML = TRIGGER_FACTORS.map(t => {
  const active = state.activeTriggers.includes(t.label);
  return `<button type="button" onclick="toggleTrigger('${encodeURIComponent(t.label)}')" class="text-[11px] px-2.5 py-1 rounded-full border font-semibold ${active ? "bg-[#12100E] text-white border-[#12100E]" : "bg-white text-[#594E47] border-[#DCD4C8]"}">${active ? "✓ " : "+ "}${t.label}</button>`;
  }).join("");
  const chemBox = document.getElementById("hairChemistryBox"); if (chemBox) chemBox.innerHTML = BLACK_HAIR_CHEMISTRY_RULES.map(c => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0]"><div class="font-bold text-[#8E5D14]">${escapeAttr(c.title)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(c.note)}</div></div>`).join("");
  document.getElementById("stylingReferenceBox").innerHTML = STYLING_REFERENCE_GUIDE.map(sg => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0]"><div class="font-bold text-[#12100E]">${escapeAttr(sg.title)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(sg.note)}</div></div>`).join("");
- document.getElementById("proGuidanceBox").innerHTML = PRO_CATEGORIES.map(pc => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0]"><div class="font-bold text-[#B87D24]">${escapeAttr(pc.provider)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(pc.focus)}</div></div>`).join("");
+ document.getElementById("proGuidanceBox").innerHTML = PRO_CATEGORIES.map(pc => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0] space-y-1.5"><div class="font-bold text-[#8E5D14]">${escapeAttr(pc.provider)}</div><div class="text-[#14110F] font-medium">${escapeAttr(pc.focus)}</div>${pc.prep ? `<div class="text-[11px] text-[#594E47]"><strong>Prep:</strong> ${escapeAttr(pc.prep)}</div>` : ""}${pc.escalate ? `<div class="text-[11px] text-[#8E5D14]"><strong>When to escalate:</strong> ${escapeAttr(pc.escalate)}</div>` : ""}</div>`).join("");
  document.getElementById("rootCauseCardsBox").innerHTML = TRIGGER_FACTORS.map(t => {
  const active = state.activeTriggers.includes(t.label);
  return `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0] flex items-start justify-between gap-2"><div><div class="text-xs font-bold">${escapeAttr(t.label)} <span class="text-[10px] uppercase text-[#726862]">(${escapeAttr(t.domain)})</span></div><div class="text-xs text-[#594E47] mt-0.5">${escapeAttr(t.note)}</div></div><button type="button" onclick="toggleTrigger('${encodeURIComponent(t.label)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border shrink-0 ${active ? "bg-[#12100E] text-white" : "bg-white"}">${active ? "Active" : "Track"}</button></div>`;
  }).join("");
+  const ciNoteEl = document.getElementById("checkinInput"); const ciClrBtn = document.getElementById("checkinNoteClearBtn"); const rawNote = String(ciNoteEl?.value || "").trim(); if (ciClrBtn) ciClrBtn.classList.toggle("hidden", !rawNote); const prevEl = document.getElementById("checkinLivePreview"); if (prevEl) { const activeArr = Array.isArray(state.activeTriggers) ? state.activeTriggers : []; const tCount = activeArr.length; const tLabel = tCount === 0 ? "0 triggers" : tCount <= 2 ? `${tCount} trigger(s): ${activeArr.join(", ")}` : `${tCount} triggers (${activeArr.slice(0, 2).join(", ")})`; const hVal = state.currentHairState || "Not set"; const sVal = String(state.selectedStylingMethod || "").trim() || "None / Air Dry / Protective Set"; const noteVal = rawNote || String(state.lastCheckIn?.note || "").trim(); const sTag = /iron|wand|hot rollers|heated/i.test(sVal) ? " [Heat]" : /roller|rod|curl/i.test(sVal) ? " [Set/Roller]" : " [Set/Air]"; const hasPhoto = typeof pendingCheckinImage !== "undefined" && Boolean(pendingCheckinImage); const photoStr = hasPhoto ? " • Photo attached" : ""; const noteStr = noteVal ? ` • Note: ${noteVal.slice(0, 36)}${noteVal.length > 36 ? "…" : " (full)"}` : ""; const photoBadge = state.lastCheckIn?.photoAttached && !hasPhoto ? " • Saved w/ photo" : ""; const savedStr = state.lastCheckIn?.savedAt ? ` • Saved ${state.lastCheckIn.savedAt}${photoBadge}` : ""; prevEl.textContent = `${hVal} • ${sVal}${sTag} • ${tLabel}${photoStr}${noteStr}${savedStr}`; }
  }
 
  function compressImageToDataURL(file, maxDim = 768) {
@@ -814,6 +937,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  document.getElementById("checkinPhotoPreview").src = pendingCheckinImage;
  document.getElementById("checkinPhotoPreviewBox").classList.remove("hidden");
  document.getElementById("clearPhotoBtn").classList.remove("hidden");
+  if (typeof renderTriggers === "function") renderTriggers();
  } catch (err) {
  const status = document.getElementById("aiStatusMsg");
  if (status) {
@@ -826,9 +950,12 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
  function clearCheckinPhoto() {
  pendingCheckinImage = null;
+  if (state.lastCheckIn) state.lastCheckIn.photoAttached = false;
  document.getElementById("checkinPhotoInput").value = "";
  document.getElementById("checkinPhotoPreviewBox").classList.add("hidden");
  document.getElementById("clearPhotoBtn").classList.add("hidden");
+  const sb = document.getElementById("checkinSavedBanner"); if (sb) sb.classList.add("hidden");
+  if (typeof renderTriggers === "function") renderTriggers();
  }
 
  function compactProfileForApi(prof) {
@@ -857,6 +984,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  fullIngredients: String(i.fullIngredients || "").slice(0, 400),
  ingredientsVerified: Boolean(i.ingredientsVerified),
  notes: String(i.notes || "").slice(0, 220),
+ stockStatus: i.stockStatus || "in_stock",
  entryMethods: Array.isArray(i.entryMethods) ? i.entryMethods : (i.entryMethod ? [i.entryMethod] : [])
  }));
  }
@@ -928,7 +1056,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
    ? [...new Set(liveTriggers)]
    : (state.lastCheckIn ? [] : []);
  return {
-   note: typedNote || savedNote,
+    note: typedNote || String(state.draftCheckInNote || "").trim() || savedNote,
    triggers,
    hairState: state.currentHairState || state.lastCheckIn?.hairState || "",
    stylingMethod: state.selectedStylingMethod || state.lastCheckIn?.stylingMethod || ""
@@ -1012,6 +1140,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const inv = Array.isArray(state.inventory) ? state.inventory : [];
  return inv.filter(item => {
  if (!item || !item.name) return false;
+ if (item.stockStatus === "empty") return false;
  if (domain === "all") return true;
  return item.domain === domain;
  });
@@ -1154,7 +1283,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         const ownedInSet = [];
         const missingInSet = [];
         sys.steps.forEach(st => {
-          const match = inv.find(i => i.domain === sys.domain && sys.brandKey && String(i.name || "").toLowerCase().includes(sys.brandKey) && st.regex.test(String(i.name || "")));
+          const match = inv.find(i => i.stockStatus !== "empty" && i.domain === sys.domain && sys.brandKey && String(i.name || "").toLowerCase().includes(sys.brandKey) && st.regex.test(String(i.name || "")));
           if (match) ownedInSet.push({ role: st.role, item: match });
           else missingInSet.push(st);
         });
@@ -1172,7 +1301,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       BRAND_SYSTEM_SETS.forEach(sys => {
         const triggered = out.some(rec => (!rec.domain || rec.domain === sys.domain) && sys.steps.some(step => step.regex.test(String(rec.name || ""))));
         if (!triggered) return;
-        const matches = sys.steps.map(step => ({ step, owned: inv.find(item => item.domain === sys.domain && step.regex.test(String(item.name || ""))) || null }));
+        const matches = sys.steps.map(step => ({ step, owned: inv.find(item => item.stockStatus !== "empty" && item.domain === sys.domain && step.regex.test(String(item.name || ""))) || null }));
         const missing = matches.filter(x => !x.owned);
         const total = missing.reduce((sum, x) => sum + Number(x.step.priceNum || 0), 0);
         matches.forEach(({ step, owned }) => {
@@ -1442,7 +1571,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
     }
 
     function pickRelevantCatalogItems({ domain, maxPrice, stores, inventory, triggers, profile, limit = 3 }) {
-      const invNames = new Set((inventory || []).map(i => String(i.name || "").toLowerCase()));
+      const invNames = new Set((inventory || []).filter(i => i && i.stockStatus !== "empty").map(i => String(i.name || "").toLowerCase()));
       const invCats = new Set((inventory || []).map(i => String(i.category || "").toLowerCase()));
       const contextText = JSON.stringify({ profile, triggers, domain }).toLowerCase();
       const preferredStores = (stores || []).map(s => s.toLowerCase());
@@ -1497,6 +1626,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       const inv = Array.isArray(state.inventory) ? state.inventory : [];
       return inv.find(i => {
         if (!i || !i.name) return false;
+        if (i.stockStatus === "empty") return false;
         if (domain && domain !== "all" && i.domain !== domain) return false;
         return keywordsRegex.test(`${i.category || ""} ${i.name || ""}`);
       }) || null;
@@ -1579,6 +1709,29 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       const maxP = Number(state.shoppingPrefs?.maxPrice) || 30;
       const stores = getEffectiveStores();
       const recs = [];
+
+      // First, surface any products marked "empty" or "low" in My Stash so restocks are never missed
+      inv.filter(item => item && item.name && (item.stockStatus === "empty" || item.stockStatus === "low")).forEach(item => {
+        if (!recs.some(r => r.name.toLowerCase() === String(item.name).toLowerCase())) {
+          const st = (stores && stores.length ? stores[0] : "Target");
+          const isOut = item.stockStatus === "empty";
+          recs.push({
+            name: item.name,
+            domain: item.domain || "hair",
+            category: item.category || "Restock",
+            price: "Restock",
+            numericPrice: 0,
+            bestStore: st,
+            alsoAt: (stores || []).slice(1, 3).join(", "),
+            store: st,
+            estimatedPrice: "Restock",
+            whyItFits: isOut
+              ? `Marked Empty / Restock in My Stash — excluded from active routine steps until replaced.`
+              : `Marked Low Stock in My Stash — restock soon before running out.`,
+            reason: isOut ? "Out of stock in My Stash (needs restock)." : "Running low in My Stash."
+          });
+        }
+      });
 
       // Prioritize completing any brand set already started in My Stash (e.g. Olaplex, Aunt Jackie's, ApHogee, Mizani, CeraVe)
       const activeSystems = detectActiveBrandSystems(inv);
@@ -1669,6 +1822,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       const valid = ["hair", "skin", "body"].includes(sub) ? sub : "hair";
       state.activeRoutineSubTab = valid;
       saveState();
+      const rdsSync = document.getElementById("routineDomainSelect");
+      if (rdsSync) rdsSync.value = activeSub;
       ["hair", "skin", "body"].forEach(k => {
         const btn = document.getElementById(`rtab-${k}`);
         if (!btn) return;
@@ -1686,7 +1841,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         const prodText = String(s && s.productUsed || "");
         if (!prodText || /not in your stash/i.test(prodText)) return;
         inv.forEach(item => {
-          if (item && item.name && item.domain === domain && prodText.toLowerCase().includes(String(item.name).toLowerCase())) {
+          if (item && item.name && item.stockStatus !== "empty" && item.domain === domain && prodText.toLowerCase().includes(String(item.name).toLowerCase())) {
             if (!assignedItems.some(x => x.id === item.id)) assignedItems.push(item);
           }
         });
@@ -1709,8 +1864,14 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         if (hasRetinoid && hasBenzoyl) {
           warnings.push("Active conflict check: Retinoid and benzoyl peroxide detected—separate AM/PM or alternating nights so they do not over-dry or deactivate each other.");
         }
+        if (hasBenzoyl && hasVitC) {
+          warnings.push("Oxidation conflict check: Benzoyl peroxide can oxidize Vitamin C (L-ascorbic acid) and reduce its antioxidant benefit—keep them separated by time of day or alternate days.");
+        }
         if (hasVitC && hasExfoliatingAcid) {
           warnings.push("Layering note: Keep Vitamin C in your AM routine (under SPF 30+) and exfoliating acids in your PM routine to minimize stinging on melanin-rich skin.");
+        }
+        if (hasRetinoid && /barrier|irritat|stinging|peeling|eczema|sensitive/.test(combinedCorpus)) {
+          warnings.push("Barrier safety check: Pause retinoids or buffer over moisturizer while skin barrier irritation or stinging is active.");
         }
       } else if (domain === "hair") {
         const hasProtein = /hydrolyzed|keratin|protein|amino acid|aphogee/.test(combinedCorpus);
@@ -1726,6 +1887,9 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         const hasBodyAcid = /lactic|glycolic|salicylic|amlactin|scrub|exfoliant/.test(combinedCorpus);
         if (hasBodyAcid) {
           warnings.push("Body active note: Apply exfoliating acids/scrubs only on intact skin (never freshly shaved or broken skin) and follow with bland moisturizer.");
+        }
+        if (hasBodyAcid && /benzoyl peroxide|retinoid|retinol|tretinoin|adapalene/.test(combinedCorpus)) {
+          warnings.push("Body active stacking alert: Avoid layering exfoliating acids with retinoids or benzoyl peroxide on the same body zone in one session to prevent chemical irritation and hyperpigmentation.");
         }
       }
 
@@ -1768,7 +1932,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
       // Strict domain + verified product-function matcher — only assigns a product when its identity & function are known and fit the step
       const findDomainProduct = (domain, categoryRegex, excludeRegex = null, allowedRoles = null) => {
-        const domainItems = inv.filter(x => x && x.name && String(x.domain || '').toLowerCase() === domain);
+        const domainItems = inv.filter(x => x && x.name && x.stockStatus !== 'empty' && String(x.domain || '').toLowerCase() === domain);
         if (!domainItems.length) return null;
         const hit = domainItems.find(x => {
           const cls = x.verifiedRole ? x : classifyProductIdentity(x);
@@ -1778,6 +1942,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           const full = `${cat} ${cls.productFunction || ''} ${x.name || ''}`;
           if (!cat || /other|unclassified/i.test(cat)) return false;
           if (excludeRegex && excludeRegex.test(full)) return false;
+          const stepTitleLc = String(categoryRegex || "").toLowerCase();
+          if (/moistur|barrier|hydrate|condition|soothe/i.test(stepTitleLc) && /benzoyl peroxide|salicylic|glycolic|lactic|retinol|tretinoin|adapalene/.test(full.toLowerCase())) return false;
           if (Array.isArray(allowedRoles) && allowedRoles.length && allowedRoles.includes(cls.verifiedRole)) return true;
           return categoryRegex.test(cat) || categoryRegex.test(full);
         });
@@ -1818,7 +1984,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         ));
 
         if (hasBreakage || isRelaxedOrColored) {
-          const bondOrProteinProd = findDomainProduct('hair', /bond repair|protein treatment/i, /dye|relaxer/i, ['hair_bond_protein']);
+          const bondOrProteinProd = findDomainProduct('hair', /bond repair|protein treatment/i, /dye|relaxer|heat protect|thermal/i, ['hair_bond_protein']);
           hairRoutine.push(step(
             'Wash Day Step 2: Bond Repair / Strengthening Treatment',
             'Apply bond builder or mild protein treatment evenly from mid-lengths to fragile temple/line-of-demarcation zones per label timing before deep conditioning.',
@@ -1835,7 +2001,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           true
         ));
 
-        const leaveInProd = findDomainProduct('hair', /leave-in|mist|moisturizer/i, /shampoo|conditioner(?!.*leave)|dye|relaxer/i, ['hair_leave_in']);
+        const leaveInProd = findDomainProduct('hair', /leave-in|mist|moisturizer/i, /shampoo|conditioner(?!.*leave)|dye|relaxer|heat protect|thermal/i, ['hair_leave_in']);
         hairRoutine.push(step(
           'Post-Wash Step 4: Leave-In Hydration & Edge/End Seal',
           isProtective
@@ -2103,7 +2269,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         let chosenProd = fb.productUsed;
         if (aiProd && !/^none\b/i.test(aiProd) && !/not in (your )?stash/i.test(aiProd) && !isWrongDomainProduct(aiProd)) {
           const verifiedMatches = inv.filter(x => {
-            if (!x || !x.name || x.domain !== domain) return false;
+            if (!x || !x.name || x.stockStatus === 'empty' || x.domain !== domain) return false;
             const cls = x.verifiedRole ? x : classifyProductIdentity(x);
             if (!cls.roleVerified || cls.verifiedRole === 'unverified_role' || cls.verifiedRole === 'hair_wig_adhesive') return false;
             if (/lace melt|melt spray|wig glue|lace glue|wig bond|bonding glue/i.test(`${x.name || ''} ${cls.category || ''}`)) return false;
@@ -2296,6 +2462,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         if (k.startsWith(`${domain}:`)) delete state.completedSteps[k];
       });
       saveState();
+      const rds = document.getElementById("routineDomainSelect"); if (rds) rds.value = state.activeRoutineSubTab;
       renderAIRoutine(state.lastAIRoutine || buildConcernRoutinePlan());
     }
 
@@ -2304,6 +2471,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       const key = `${domain}:${idx}`;
       state.completedSteps[key] = !state.completedSteps[key];
       saveState();
+      const rds = document.getElementById("routineDomainSelect"); if (rds) rds.value = state.activeRoutineSubTab;
       renderAIRoutine(state.lastAIRoutine || buildConcernRoutinePlan());
     }
 
@@ -2350,12 +2518,21 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
         return false;
       };
 
-      const invNames = new Set((state.inventory || []).map(x => String(x && x.name || "").toLowerCase().trim()));
+      const invNames = new Set((state.inventory || []).filter(x => x && x.stockStatus !== "empty").map(x => String(x && x.name || "").toLowerCase().trim()));
       const rawAdditions = Array.isArray(sourceR.missingProducts) ? sourceR.missingProducts : [];
       const additionsList = rawAdditions.filter(m => m && m.name && !invNames.has(String(m.name).toLowerCase().trim()) && m.domain === activeSub && !isCrossDomainMistake(m, activeSub));
 
       const allLinkedRootCauses = buildRootCauseRoutineLinks(sourceR, finalHairSteps, finalSkinSteps, finalBodySteps);
-      const linkedRootCauses = allLinkedRootCauses.filter(rc => rc.domain === activeSub);
+      const linkedRootCauses = (() => {
+        const seen = new Set();
+        return allLinkedRootCauses.filter(rc => {
+          if (!rc || rc.domain !== activeSub) return false;
+          const key = String(rc.label || rc.title || "").trim().toLowerCase();
+          if (!key || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      })();
 
       const recommendationForStep = (step, domain) => {
         const missing = /not in your stash/i.test(String(step.productUsed || ''));
@@ -2448,10 +2625,10 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
               <div class="text-[11px] text-[#675E57] mt-0.5">${(() => {
                 const doneCount = activeSteps.filter((_, i) => Boolean(state.completedSteps && state.completedSteps[`${activeSub}:${i}`])).length;
                 const stashCount = activeSteps.filter(s => /\(From Stash\)/i.test(String(s.productUsed || ""))).length;
-                return `${activeSteps.length} step(s) • ${doneCount} done • ${stashCount} from Stash`;
+                return `${activeSteps.length} step(s) • ${doneCount}/${activeSteps.length} done • ${stashCount} from Stash`;
               })()}</div>
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap">${(() => { const dCnt = activeSteps.filter((_, i) => Boolean(state.completedSteps && state.completedSteps[`${activeSub}:${i}`])).length; return dCnt > 0 ? `<button type="button" onclick="clearRoutineSubTabDone('${activeSub}')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-[#8E5D14] border border-amber-200">Reset Done (${dCnt})</button>` : ""; })()}
+            <div class="flex items-center gap-1.5 flex-wrap">${(() => { const dCnt = activeSteps.filter((_, i) => Boolean(state.completedSteps && state.completedSteps[`${activeSub}:${i}`])).length; const pct = activeSteps.length ? Math.round((dCnt / activeSteps.length) * 100) : 0; const allDone = activeSteps.length > 0 && dCnt === activeSteps.length; return dCnt > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-200">${allDone ? "100% Complete ✓" : `${pct}% Done`}</span><button type="button" onclick="clearRoutineSubTabDone('${activeSub}')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-[#8E5D14] border border-amber-200">Reset Done (${dCnt})</button>` : ""; })()}
               <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${state.lowEnergyMode ? "bg-emerald-100 text-emerald-900" : "bg-[#FAF6F0] border border-[#DCD4C8] text-[#594E47]"}">${state.lowEnergyMode ? "🌱 Short (Essential Steps)" : "🔋 Full Routine"}</span>
               ${activeSub === "hair" ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(state.currentHairState)}</span>` : ""}
             </div>
@@ -2465,7 +2642,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           ${activeSub === "hair" ? `<div class="space-y-2">
             <h4 class="text-xs font-bold uppercase text-[#8E5D14]">Hair, Scalp &amp; Protective Style Routine</h4>
             <p class="text-xs text-[#726862]">${escapeAttr(cleanFalseStashLackNote(sourceR.hairAssessment) || fallbackPlan.hairAssessment)}</p>
-            ${finalHairSteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`hair:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('hair', ${idx})" class="mt-0.5 accent-[#9C6621]" /><div class="flex-1 min-w-0"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#9C6621] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "hair")}</div></label></div>`; }).join("")}
+            ${finalHairSteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`hair:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('hair', ${idx})" class="mt-0.5 accent-[#9C6621]" /><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-2"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${/\(From Stash\)/i.test(String(s.productUsed || "")) ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}">${/\(From Stash\)/i.test(String(s.productUsed || "")) ? "✓ In Stash" : "🛒 Gap"}</span></div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#9C6621] font-semibold mt-1">Assigned: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "hair")}</div></label></div>`; }).join("")}
           </div>
           ${(() => { const guide = buildPersonalizedStylingGuide(); return `<div class="p-3 rounded-xl bg-[#F8F3EA]/70 border border-[#E5D7C1] space-y-2 text-xs">
             <div class="font-bold text-[#8E5D14]">🔥 Styling &amp; Roller Guide — ${escapeAttr(guide.mode)}</div>
@@ -2479,12 +2656,12 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
           ${activeSub === "skin" ? `<div class="space-y-2">
             <h4 class="text-xs font-bold uppercase text-[#355243]">Face Skin Routine (Distinct AM Cleanse, Moisturizer &amp; SPF 30+)</h4>
             <p class="text-xs text-[#726862]">${escapeAttr(cleanFalseStashLackNote(sourceR.skinAssessment) || fallbackPlan.skinAssessment)}</p>
-            ${finalSkinSteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`skin:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('skin', ${idx})" class="mt-0.5 accent-[#2F5241]" /><div class="flex-1 min-w-0"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#2F5241] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "skin")}</div></label></div>`; }).join("")}
+            ${finalSkinSteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`skin:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('skin', ${idx})" class="mt-0.5 accent-[#2F5241]" /><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-2"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${/\(From Stash\)/i.test(String(s.productUsed || "")) ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}">${/\(From Stash\)/i.test(String(s.productUsed || "")) ? "✓ In Stash" : "🛒 Gap"}</span></div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#2F5241] font-semibold mt-1">Assigned: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "skin")}</div></label></div>`; }).join("")}
           </div>` : ""}
 
           ${activeSub === "body" ? `<div class="space-y-2">
             <h4 class="text-xs font-bold uppercase text-[#5B2C6F]">Body Care &amp; Targeted Treatment Routine</h4>
-            ${finalBodySteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`body:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('body', ${idx})" class="mt-0.5 accent-[#5A2E66]" /><div class="flex-1 min-w-0"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#5A2E66] font-semibold mt-1">Stash / Store Pick: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "body")}</div></label></div>`; }).join("")}
+            ${finalBodySteps.map((s, idx) => { const done = Boolean(state.completedSteps && state.completedSteps[`body:${idx}`]); return `<div class="p-3 rounded-xl ${done ? "bg-emerald-50/60 border-emerald-200" : "bg-[#FAF6F0] border-[#E6DDD0]"} border text-xs"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" ${done ? "checked" : ""} onchange="toggleRoutineStepDone('body', ${idx})" class="mt-0.5 accent-[#5A2E66]" /><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-2"><div class="font-bold ${done ? "line-through text-[#6E6259]" : ""}">${escapeAttr(s.step)}</div><span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${/\(From Stash\)/i.test(String(s.productUsed || "")) ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}">${/\(From Stash\)/i.test(String(s.productUsed || "")) ? "✓ In Stash" : "🛒 Gap"}</span></div><div class="text-[#594E47] mt-0.5">${escapeAttr(s.detail)}</div><div class="text-[11px] text-[#5A2E66] font-semibold mt-1">Assigned: ${escapeAttr(s.productUsed)}</div>${recommendationForStep(s, "body")}</div></label></div>`; }).join("")}
           </div>` : ""}
 
           ${(!(state.profile.proPrefs || []).includes("At-Home Care Only Right Now") && sourceR.proTreatments && sourceR.proTreatments.length) ? `<div class="space-y-1.5 pt-2 border-t border-[#E2DBD0]"><h4 class="text-xs font-bold uppercase text-[#12100E]">Salon, Dermatologist &amp; Esthetician Suggestions</h4>${sourceR.proTreatments.map(pt => `<div class="p-2.5 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0] text-xs"><div class="flex justify-between font-bold"><span class="text-[#B87D24]">${escapeAttr(pt.provider)}: ${escapeAttr(pt.treatment)}</span><span class="text-[10px] text-[#726862]">${escapeAttr(pt.cadence || "")}</span></div><div class="text-[#594E47] mt-0.5">${escapeAttr(cleanFalseStashLackNote(pt.why))}</div></div>`).join("")}</div>` : ""}
@@ -2594,16 +2771,16 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
        const inferredBrand = String(localCatalogMatch.brand || currentItem.brand || '').trim();
        const nextDomain = ['hair', 'skin', 'body'].includes(localCatalogMatch.domain) ? localCatalogMatch.domain : currentItem.domain;
        const nextCategory = STASH_CATEGORIES.includes(localCatalogMatch.category) ? localCatalogMatch.category : currentItem.category;
-       const notes = appendLookupNotes(currentItem.notes, [localCatalogMatch.why || '']);
-       state.inventory[idx] = {
+       state.inventory[idx] = applyProductClassification({
          ...currentItem,
          brand: inferredBrand,
          domain: nextDomain,
          category: nextCategory,
          notes,
          lookupSource: 'Curated catalog'
-       };
-       saveState(); renderStash();
+       });
+       saveState(); const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
        if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
        finish(`✓ Matched “${queryName}” (${nextCategory}).`);
        return;
@@ -2644,8 +2821,9 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
          `Open Beauty Facts match${cand.code ? ` · barcode ${cand.code}` : ''}`,
          ingredients ? `Ingredients listed: ${ingredients}` : ''
        ]);
-       state.inventory[idx] = { ...currentItem, brand: brandVal, domain, fullIngredients: ingredients || currentItem.fullIngredients || '', ingredientsVerified: Boolean(ingredients || currentItem.ingredientsVerified), notes, lookupSource: 'Open Beauty Facts' };
-       saveState(); renderStash();
+       state.inventory[idx] = applyProductClassification({ ...currentItem, brand: brandVal, domain, fullIngredients: ingredients || currentItem.fullIngredients || '', ingredientsVerified: Boolean(ingredients || currentItem.ingredientsVerified), notes, lookupSource: 'Open Beauty Facts' });
+       saveState(); const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
        if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
        finish(`✓ Verified likely match for “${queryName}”${brandVal ? ` by ${brandVal}` : ''}. Review the product label for the current ingredient list.`);
        return;
@@ -2676,8 +2854,9 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
        ingredients ? `Key ingredients (verify on label): ${ingredients}` : '',
        'Product details identified by AI; verify against the packaging.'
      ]);
-     state.inventory[idx] = { ...currentItem, brand: String(info.brand || currentItem.brand || '').trim(), domain, category, fullIngredients: ingredients || currentItem.fullIngredients || '', ingredientsVerified: Boolean(ingredients || currentItem.ingredientsVerified), notes, lookupSource: 'AI identification' };
-     saveState(); renderStash();
+     state.inventory[idx] = applyProductClassification({ ...currentItem, brand: String(info.brand || currentItem.brand || '').trim(), domain, category, fullIngredients: ingredients || currentItem.fullIngredients || '', ingredientsVerified: Boolean(ingredients || currentItem.ingredientsVerified), notes, lookupSource: 'AI identification' });
+     saveState(); const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
      if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
      finish(`✓ Added likely product details for “${queryName}”. Please verify the brand and ingredients against the packaging.`);
    } catch (err) {
@@ -2726,19 +2905,21 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const existingIdx = (state.inventory || []).findIndex(x => x.id === targetId);
  if (existingIdx !== -1) {
  const prevItem = state.inventory[existingIdx];
- state.inventory[existingIdx] = {
+ state.inventory[existingIdx] = applyProductClassification({
  ...prevItem,
  name: item.name || prevItem.name,
  brand: item.brand || prevItem.brand || "",
  domain: nextDomain,
  category: nextCategory,
+ stockStatus: stockEl && ["in_stock", "low", "empty"].includes(stockEl.value) ? stockEl.value : "in_stock",
  fullIngredients: fullIngs || prevItem.fullIngredients || "",
  ingredientsVerified: Boolean(fullIngs || prevItem.ingredientsVerified),
  notes: nextNotes || prevItem.notes || "",
  entryMethods: [...new Set([...(prevItem.entryMethods || (prevItem.entryMethod ? [prevItem.entryMethod] : [])), "phone-scan"])]
- };
+ });
  saveState();
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  status.textContent = `✓ Updated "${state.inventory[existingIdx].name}" with scanned label details!`;
  return;
@@ -2753,7 +2934,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
  if (autoMatchIdx !== -1) {
  const prevItem = state.inventory[autoMatchIdx];
- state.inventory[autoMatchIdx] = {
+ state.inventory[autoMatchIdx] = applyProductClassification({
  ...prevItem,
  name: item.name || prevItem.name,
  brand: item.brand || prevItem.brand || "",
@@ -2763,28 +2944,31 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  ingredientsVerified: Boolean(fullIngs || prevItem.ingredientsVerified),
  notes: appendLookupNotes(prevItem.notes, [nextNotes]),
  entryMethods: [...new Set([...(prevItem.entryMethods || (prevItem.entryMethod ? [prevItem.entryMethod] : [])), "phone-scan"])]
- };
+ });
  saveState();
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  status.textContent = `✓ Merged scanned label details into "${state.inventory[autoMatchIdx].name}"!`;
  return;
  }
 
- state.inventory.unshift({
+ state.inventory.unshift(applyProductClassification({
  id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
  name: item.name || "Scanned Product",
  brand: item.brand || "",
  domain: nextDomain,
  category: nextCategory,
+ stockStatus: "in_stock",
  fullIngredients: fullIngs,
  ingredientsVerified: Boolean(fullIngs),
  notes: nextNotes,
  entryMethod: "phone-scan",
  entryMethods: ["phone-scan"]
- });
+ }));
  saveState();
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  status.textContent = `✓ Added "${item.name}" to your stash!`;
  } catch (err) {
@@ -2830,6 +3014,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const nameEl = document.getElementById("manName");
  const domainEl = document.getElementById("manDomain");
  const catEl = document.getElementById("manCategory");
+ const stockEl = document.getElementById("manStockStatus");
  const name = (nameEl ? nameEl.value : "").trim();
  if (!name) {
  const status = document.getElementById("scanStatusMsg");
@@ -2847,6 +3032,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
  name,
  brand: "",
+ stockStatus: "in_stock",
  domain: manCls.domain,
  category: manCls.category,
  verifiedRole: manCls.verifiedRole,
@@ -2857,8 +3043,10 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  entryMethods: ["manual"]
  });
  nameEl.value = "";
+ if (stockEl) stockEl.value = "in_stock";
  saveState();
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  const status = document.getElementById("scanStatusMsg");
  if (status) {
@@ -2867,21 +3055,59 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  }
  }
 
+  function setStockStatus(id, nextStatus) {
+    const valid = ["in_stock", "low", "empty"].includes(nextStatus) ? nextStatus : "in_stock";
+    state.inventory = (state.inventory || []).map(item => item.id === id ? { ...item, stockStatus: valid } : item);
+    saveState();
+    renderStash();
+    if (typeof clientApiCache !== "undefined") clientApiCache.clear();
+    if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
+  }
+
+  function cycleStockStatus(id) {
+    const order = ["in_stock", "low", "empty"];
+    const curItem = (state.inventory || []).find(i => i.id === id);
+    const cur = curItem && order.includes(curItem.stockStatus) ? curItem.stockStatus : "in_stock";
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    setStockStatus(id, next);
+  }
+
+  function restockAllLowAndEmpty() {
+    const inv = Array.isArray(state.inventory) ? state.inventory : [];
+    const targetCount = inv.filter(i => i && (i.stockStatus === "empty" || i.stockStatus === "low")).length;
+    if (!targetCount) return;
+    state.inventory = inv.map(item => (item && (item.stockStatus === "empty" || item.stockStatus === "low"))
+      ? { ...item, stockStatus: "in_stock" }
+      : item);
+    saveState();
+    renderStash();
+    if (typeof clientApiCache !== "undefined") clientApiCache.clear();
+    if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
+    const status = document.getElementById("scanStatusMsg");
+    if (status) {
+      status.textContent = `✓ Marked ${targetCount} item(s) back to In Stock.`;
+      status.classList.remove("hidden", "text-red-700");
+      status.classList.add("text-[#8E5D14]");
+    }
+  }
+
  function removeProduct(id) {
  if (editingStashId === id) editingStashId = null;
  state.inventory = (state.inventory || []).filter(i => i.id !== id);
  saveState();
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  }
 
  function filterStash(f) {
- const valid = ["all", "hair", "skin", "body", "unclassified"].includes(f) ? f : "all";
+ const valid = ["all", "hair", "skin", "body", "unclassified", "restock"].includes(f) ? f : "all";
  currentStashFilter = valid;
  state.activeStashSubTab = valid;
  saveState();
  syncStashSubTabUI();
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  }
 
  function syncStashSubTabUI() {
@@ -2908,11 +3134,21 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
      ? "py-1.5 px-1.5 rounded-xl bg-[#D49B38] text-[#12100E] text-center truncate"
      : "py-1.5 px-1.5 rounded-xl bg-[#241F1B] border border-[#3A332D] text-[#E6DDD2] text-center truncate";
  });
+ const restockTotal = inv.filter(i => i && (i.stockStatus === "empty" || i.stockStatus === "low")).length;
+ const rBtn = document.getElementById("f-restock");
+ if (rBtn) {
+   rBtn.textContent = `⚠️ Restock (${restockTotal})`;
+   rBtn.className = currentStashFilter === "restock"
+     ? "py-1.5 px-1 rounded-xl bg-[#D49B38] text-[#12100E] text-center truncate"
+     : "py-1.5 px-1 rounded-xl bg-[#241F1B] border border-[#3A332D] text-[#E6DDD2] text-center truncate";
+ }
  const sumEl = document.getElementById("stashSubTabSummary");
  if (sumEl) {
    sumEl.textContent = currentStashFilter === "all"
-     ? `${counts.all} total item(s)`
-     : `${labels[currentStashFilter]} sub-tab`;
+     ? `${counts.all} total item(s)${restockTotal ? ` • ${restockTotal} low/empty` : ""}`
+     : currentStashFilter === "restock"
+       ? `⚠️ Restock (${restockTotal}) sub-tab`
+       : `${labels[currentStashFilter]} sub-tab`;
  }
  }
 
@@ -2924,12 +3160,14 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
  function startEditProduct(id) {
  editingStashId = id;
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  }
 
  function cancelEditProduct() {
  editingStashId = null;
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  }
 
  function escapeAttr(str) {
@@ -2967,6 +3205,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const brandEl = document.getElementById(`edit-brand-${id}`);
  const domainEl = document.getElementById(`edit-domain-${id}`);
  const catEl = document.getElementById(`edit-category-${id}`);
+ const stockEl = document.getElementById(`edit-stock-${id}`);
  const notesEl = document.getElementById(`edit-notes-${id}`);
 
  const updatedName = (nameEl ? nameEl.value : "").trim();
@@ -2992,6 +3231,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
    notes: nextEditNotes
  });
  state.inventory[idx] = {
+ stockStatus: stockEl && ["in_stock", "low", "empty"].includes(stockEl.value) ? stockEl.value : (state.inventory[idx].stockStatus || "in_stock"),
  ...state.inventory[idx],
  name: updatedName,
  brand: nextEditBrand,
@@ -3004,7 +3244,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  };
  editingStashId = null;
  saveState();
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
 
  const status = document.getElementById("scanStatusMsg");
@@ -3014,31 +3255,66 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  }
  }
 
+
+   
+    function clearStashSearch() {
+      const inp = document.getElementById("stashSearchInput");
+      if (inp) inp.value = "";
+      const btn = document.getElementById("stashSearchClearBtn");
+      if (btn) btn.classList.add("hidden");
+      renderStash();
+    }
+
+ function reclassifyAllStashItems() {
+      const inv = Array.isArray(state.inventory) ? state.inventory : [];
+      if (!inv.length) return;
+      state.inventory = inv.map(item => applyProductClassification(item));
+      saveState();
+      const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
+      if (typeof clientApiCache !== "undefined") clientApiCache.clear();
+      if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
+      const status = document.getElementById("scanStatusMsg");
+      if (status) {
+        const verifiedCount = state.inventory.filter(x => x.roleVerified).length;
+        status.textContent = `✓ Refreshed functions for ${state.inventory.length} stash item(s) (${verifiedCount} verified).`;
+        status.classList.remove("hidden", "text-red-700");
+        status.classList.add("text-[#8E5D14]");
+      }
+    }
+
  function renderStash() {
+      const sfs = document.getElementById("stashFilterSelect"); if (sfs && currentStashFilter) sfs.value = currentStashFilter;
+      const sClrBtn = document.getElementById("stashSearchClearBtn"); const sInpVal = String(document.getElementById("stashSearchInput")?.value || "").trim(); if (sClrBtn) sClrBtn.classList.toggle("hidden", !sInpVal);
  const list = document.getElementById("stashList");
  const inv = Array.isArray(state.inventory) ? state.inventory : [];
- if (state.activeStashSubTab && ["all", "hair", "skin", "body", "unclassified"].includes(state.activeStashSubTab)) {
+ if (state.activeStashSubTab && ["all", "hair", "skin", "body", "unclassified", "restock"].includes(state.activeStashSubTab)) {
    currentStashFilter = state.activeStashSubTab;
  }
  const searchQ = String(document.getElementById("stashSearchInput")?.value || "").trim().toLowerCase();
- const items = (currentStashFilter === "all" ? inv : inv.filter(i => i.domain === currentStashFilter)).filter(i => {
+ const items = (currentStashFilter === "all" ? inv : currentStashFilter === "restock" ? inv.filter(i => i.stockStatus === "empty" || i.stockStatus === "low") : inv.filter(i => i.domain === currentStashFilter)).filter(i => {
    if (!searchQ) return true;
    const cls = i.productFunction ? i : classifyProductIdentity(i);
    const hay = `${i.name || ""} ${i.brand || ""} ${i.category || ""} ${cls.productFunction || ""} ${i.notes || ""}`.toLowerCase();
    return hay.includes(searchQ);
  });
- document.getElementById("stashCount").textContent = inv.length;
+ const restockCnt = inv.filter(x => x.stockStatus === "empty" || x.stockStatus === "low").length; document.getElementById("stashCount").textContent = restockCnt ? `${inv.length} (${restockCnt} low/empty)` : String(inv.length);
  syncStashSubTabUI();
  if (!items.length) {
  const emptyMsg = currentStashFilter === "all"
    ? "Your stash is empty. Snap a product label photo or add an item (including homemade body powder) above."
+    : currentStashFilter === "restock"
+      ? "No low or empty items right now. Tap any product's Stock badge to mark it Low Stock or Empty / Restock."
    : currentStashFilter === "unclassified"
      ? "No unclassified items needing review right now."
      : `No ${currentStashFilter === "skin" ? "Face / Skin" : currentStashFilter.charAt(0).toUpperCase() + currentStashFilter.slice(1)} items in your stash yet. Add one manually or scan a product label above.`;
  list.innerHTML = `<div class="studio-card p-4 text-xs text-[#726862]">${escapeAttr(emptyMsg)}</div>`;
  return;
  }
- list.innerHTML = items.map(i => {
+ const restockHeader = currentStashFilter === "restock"
+   ? `<div class="studio-card p-3 bg-amber-50/70 border-amber-200 flex items-center justify-between gap-2 text-xs flex-wrap"><span class="font-semibold text-[#8E5D14]">⚠️ Showing ${items.length} item(s) marked Low Stock or Empty / Restock</span><div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="restockAllLowAndEmpty()" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold">🔄 Restock All</button><button type="button" onclick="filterStash('all')" class="px-2.5 py-1 rounded-lg bg-white border border-[#DCD4C8] font-semibold text-[#12100E]">Show All</button></div></div>`
+   : "";
+ list.innerHTML = restockHeader + items.map(i => {
  if (editingStashId === i.id) {
  const catOptions = STASH_CATEGORIES.map(c =>
  `<option value="${escapeAttr(c)}" ${i.category === c ? "selected" : ""}>${escapeAttr(c)}</option>`
@@ -3059,6 +3335,11 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  ${catOptions}
  </select>
  </div>
+  <select id="edit-stock-${i.id}" class="w-full text-xs border border-[#DCD4C8] rounded-lg p-2 bg-white font-semibold">
+    <option value="in_stock" ${(i.stockStatus || "in_stock") === "in_stock" ? "selected" : ""}>Stock: In Stock</option>
+    <option value="low" ${i.stockStatus === "low" ? "selected" : ""}>Stock: Low Stock</option>
+    <option value="empty" ${i.stockStatus === "empty" ? "selected" : ""}>Stock: Empty / Restock</option>
+  </select>
  <input id="edit-notes-${i.id}" type="text" value="${escapeAttr(i.notes || "")}" placeholder="Notes (optional)..." class="w-full text-xs border border-[#DCD4C8] rounded-lg p-2 bg-[#FAF6F0]" />
  <div class="flex justify-end gap-2 pt-1">
  <button type="button" onclick="cancelEditProduct()" class="px-3 py-1.5 rounded-lg border border-[#DCD4C8] text-xs font-semibold bg-white">Cancel</button>
@@ -3069,7 +3350,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  }
 
  return `
- <div class="studio-card p-3 flex items-start justify-between gap-2">
+ <div class="studio-card p-3 flex items-start justify-between gap-2 ${i.stockStatus === "empty" ? "border-red-300 bg-red-50/30" : i.stockStatus === "low" ? "border-amber-300 bg-amber-50/20" : ""}">
  <div class="min-w-0">
  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(i.domain)} • ${escapeAttr(i.category)}</span>
  <div class="text-xs font-bold mt-1 break-words">${escapeAttr(i.name)}${i.brand ? ` <span class="font-normal text-[#726862]">(${escapeAttr(i.brand)})</span>` : ""}</div>
@@ -3078,7 +3359,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  ${i.notes ? `<div class="text-[11px] text-[#726862] mt-0.5 break-words">${escapeAttr(i.notes)}</div>` : ""}
  </div>
  <div class="flex flex-wrap justify-end items-center gap-1.5 shrink-0">
- <button type="button" onclick="scanExistingProductLabel('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#B87D24]/40 bg-white text-[#8E5D14]" aria-label="Scan label to update ${escapeAttr(i.name)}">📷 Scan</button>
+${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: ["In Stock", "bg-emerald-50 text-emerald-800 border-emerald-200"], low: ["Low Stock", "bg-amber-50 text-amber-800 border-amber-200"], empty: ["Empty / Restock", "bg-red-50 text-red-700 border-red-200"] }; const [lbl, clsSt] = badgeMap[st] || badgeMap.in_stock; return `<button type="button" onclick="cycleStockStatus('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border ${clsSt}" aria-label="Cycle stock status">Stock: ${lbl}</button>`; })()}
+   <button type="button" onclick="scanExistingProductLabel('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#B87D24]/40 bg-white text-[#8E5D14]" aria-label="Scan label to update ${escapeAttr(i.name)}">📷 Scan</button>
  <button id="lookup-${escapeAttr(i.id)}" type="button" onclick="enrichStashItemByName('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#B87D24]/50 bg-[#F8F3EA] text-[#8E5D14] disabled:cursor-wait" aria-label="Look up product details for ${escapeAttr(i.name)}">Lookup</button>
  <button type="button" onclick="startEditProduct('${i.id}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#DCD4C8] bg-[#FAF6F0] text-[#12100E]">Edit</button>
  <button type="button" onclick="removeProduct('${i.id}')" aria-label="Delete item" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700">Delete</button>
@@ -3188,7 +3470,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
      const baseRecs = (isAllFocus && activeShopDomains.size > 0)
        ? data.result.recommendations.filter(rec => !rec.domain || activeShopDomains.has(rec.domain))
        : data.result.recommendations;
-     const ownedNamesLower = new Set((state.inventory || []).map(x => String(x && x.name || '').trim().toLowerCase()).filter(Boolean));
+     const ownedNamesLower = new Set((state.inventory || []).filter(x => x && x.stockStatus !== 'empty').map(x => String(x && x.name || '').trim().toLowerCase()).filter(Boolean));
      const dedupedRecs = baseRecs.filter(rec => {
        if (!rec || !rec.name) return false;
        const n = String(rec.name).trim().toLowerCase();
@@ -3227,13 +3509,33 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  }
 
  function addRecToStash(idx) {
- const item = (state.shopRecommendations || [])[idx];
+  const dedupedList = (() => { const seen = new Set(); return (state.shopRecommendations || []).filter(item => { const k = String(item && item.name || "").trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }); })(); const item = dedupedList[idx] || (state.shopRecommendations || [])[idx];
  if (!item) return;
  if (!Array.isArray(state.inventory)) state.inventory = [];
- const alreadyOwned = state.inventory.some(
+ const existingIdx = state.inventory.findIndex(
  x => String(x.name || "").trim().toLowerCase() === String(item.name || "").trim().toLowerCase()
  );
- if (alreadyOwned) {
+ if (existingIdx !== -1) {
+ const prev = state.inventory[existingIdx];
+ if (prev.stockStatus === "empty" || prev.stockStatus === "low") {
+ state.inventory[existingIdx] = { ...prev, stockStatus: "in_stock" };
+ saveState();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+ renderStash();
+ if (Array.isArray(state.shopRecommendations)) {
+ state.shopRecommendations = state.shopRecommendations.map(rec =>
+ String(rec.name || "").trim().toLowerCase() === String(item.name || "").trim().toLowerCase()
+ ? { ...rec, owned: true }
+ : rec
+ );
+ saveState();
+ renderShopResults(state.shopRecommendations);
+ }
+ if (typeof clientApiCache !== 'undefined') clientApiCache.clear();
+ if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
+ alert(`Restocked "${item.name}" back to In Stock in your stash!`);
+ return;
+ }
  alert(`"${item.name}" is already in your stash.`);
  return;
  }
@@ -3246,7 +3548,8 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  notes: `${item.price || ""} at ${item.bestStore || ""}`.trim()
  });
  saveState();
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  if (Array.isArray(state.shopRecommendations)) {
    state.shopRecommendations = state.shopRecommendations.map(rec =>
      String(rec.name || "").trim().toLowerCase() === String(item.name || "").trim().toLowerCase()
@@ -3280,11 +3583,20 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  list.innerHTML = `<div class="studio-card p-4 text-xs text-[#726862]">No recommendations generated yet. Select your profile options or click <strong>Find Matches</strong>.</div>`;
  return;
  }
- const invNameSet = new Set((state.inventory || []).map(x => String(x && x.name || "").trim().toLowerCase()).filter(Boolean));
- const summaryBanner = (state.shopCompatibilitySummary || state.shopBudgetNote)
-   ? `<div class="studio-card p-3.5 bg-[#FAF6F0] border border-[#E5D7C1] space-y-1 text-xs">${state.shopCompatibilitySummary ? `<div><strong class="text-[#8E5D14]">Active &amp; Layering Compatibility:</strong> <span class="text-[#594E47]">${escapeAttr(state.shopCompatibilitySummary)}</span></div>` : ""}${state.shopBudgetNote ? `<div class="text-[11px] text-[#726862]">${escapeAttr(state.shopBudgetNote)}</div>` : ""}</div>`
+ const invNameSet = new Set((state.inventory || []).filter(x => x && x.stockStatus !== "empty").map(x => String(x && x.name || "").trim().toLowerCase()).filter(Boolean));
+ const summaryBanner = (state.shopCompatibilitySummary || state.shopBudgetNote || recs.length > 0)
+   ? `<div class="studio-card p-3.5 bg-[#FAF6F0] border border-[#E5D7C1] space-y-1 text-xs"><div class="flex items-center justify-between gap-2"><span class="text-[10px] font-bold uppercase tracking-wide text-[#8E5D14]">Matches Ready</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#E2DBD0] text-[#14110F]">${recs.length} item(s)</span></div>${state.shopCompatibilitySummary ? `<div><strong class="text-[#8E5D14]">Active &amp; Layering Compatibility:</strong> <span class="text-[#594E47]">${escapeAttr(state.shopCompatibilitySummary)}</span></div>` : ""}${state.shopBudgetNote ? `<div class="text-[11px] text-[#726862]">${escapeAttr(state.shopBudgetNote)}</div>` : ""}</div>`
    : "";
- list.innerHTML = summaryBanner + recs.map((r, idx) => {
+ const dedupedRecs = (() => {
+    const seen = new Set();
+    return recs.filter(item => {
+      const k = String(item && item.name || "").trim().toLowerCase();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  })();
+  list.innerHTML = summaryBanner + dedupedRecs.map((r, idx) => {
    const isOwned = Boolean(r.owned) || invNameSet.has(String(r.name || "").trim().toLowerCase());
    const isScentRecommendation = /perfume|scent|fragrance|cologne|body mist/i.test(String(r.category || "") + " " + String(r.domain || ""));
    const concerns = isScentRecommendation ? [] : getSelectedConcernsForDomain(r.domain);
@@ -3292,7 +3604,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
    const scentMarkup = /perfume|scent|fragrance|cologne|body mist/i.test(String(r.category || "") + " " + String(r.domain || "")) ? `<div class="text-[11px] text-[#594E47]">${r.scentFamily ? `<strong>Family:</strong> ${escapeAttr(r.scentFamily)} · ` : ""}${r.notes ? `<strong>Notes:</strong> ${escapeAttr(Array.isArray(r.notes) ? r.notes.join(", ") : r.notes)} · ` : ""}${r.concentration ? `<strong>Type:</strong> ${escapeAttr(r.concentration)} · ` : ""}${r.wearProfile ? `<strong>Best for:</strong> ${escapeAttr(r.wearProfile)}` : ""}</div>` : "";
    const concernMarkup = concerns.length
      ? `<div class="rounded-lg bg-[#FAF6F0] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8E5D14]">Your selected ${escapeAttr(r.domain)} concerns</div><div class="text-[11px] text-[#594E47] mt-1">${concerns.map(escapeAttr).join(" · ")}</div><p class="text-[10px] text-[#726862] mt-1">This shows the concerns considered for this category; the product rationale above explains its intended role.</p></div>` : "";
-   return `<div class="studio-card p-3.5 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(r.domain)} • ${escapeAttr(r.category)}</span><h4 class="text-sm font-bold mt-1">${escapeAttr(r.name)}</h4><div class="text-[11px] font-semibold text-[#12100E]">Store: ${escapeAttr(r.bestStore || r.store || "Any")} ${(r.alsoAt) ? `• Also: ${escapeAttr(r.alsoAt)}` : ""}</div></div><div class="text-sm font-extrabold text-[#2E6F40] shrink-0">${escapeAttr(r.price || r.estimatedPrice || "")}</div></div>${r.setName ? `<div class="text-[11px] font-bold text-[#8E5D14]">Complete set: ${escapeAttr(r.setName)} · ${Number(r.setItemCount || 0)} missing item(s) · $${Number(r.setTotal || 0).toFixed(2)} set completion estimate</div>` : ""}${isOwned ? `<div class="text-[11px] font-semibold text-emerald-700">Already in your stash</div>` : ""}<div class="rounded-lg border border-[#E2DBD0] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8E5D14]">Why this product was selected</div><p class="text-xs text-[#594E47] mt-1">${escapeAttr(reason)}</p></div>${(r.useOrder || r.compatibilityNotes) ? `<div class="text-[11px] text-[#594E47] mt-1.5 space-y-0.5">${r.useOrder ? `<div><strong>Routine Order:</strong> ${escapeAttr(r.useOrder)}</div>` : ""}${r.compatibilityNotes ? `<div><strong>Compatibility &amp; Layering:</strong> ${escapeAttr(r.compatibilityNotes)}</div>` : ""}</div>` : ""}${scentMarkup}${concernMarkup}<div class="pt-1 flex justify-end">${isOwned ? "" : `<button type="button" onclick="addRecToStash(${idx})" class="text-xs font-semibold px-3 py-1 rounded-lg bg-[#FAF6F0] border border-[#DCD4C8]">+ Add to Stash</button>`}</div></div>`;
+   return `<div class="studio-card p-3.5 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(r.domain)} • ${escapeAttr(r.category)}</span><h4 class="text-sm font-bold mt-1">${escapeAttr(r.name)}</h4><div class="text-[11px] font-semibold text-[#12100E]">Store: ${escapeAttr(r.bestStore || r.store || "Any")} ${(r.alsoAt) ? `• Also: ${escapeAttr(r.alsoAt)}` : ""}</div></div><div class="text-sm font-extrabold text-[#2E6F40] shrink-0">${escapeAttr(r.price || r.estimatedPrice || "")}</div></div>${r.setName ? `<div class="text-[11px] font-bold text-[#8E5D14]">Complete set: ${escapeAttr(r.setName)} · ${Number(r.setItemCount || 0)} missing item(s) · $${Number(r.setTotal || 0).toFixed(2)} set completion estimate</div>` : ""}${isOwned ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">✓ In Stash</span>` : ""}<div class="rounded-lg border border-[#E2DBD0] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8E5D14]">Why this product was selected</div><p class="text-xs text-[#594E47] mt-1">${escapeAttr(reason)}</p></div>${(r.useOrder || r.compatibilityNotes) ? `<div class="text-[11px] text-[#594E47] mt-1.5 space-y-0.5">${r.useOrder ? `<div><strong>Routine Order:</strong> ${escapeAttr(r.useOrder)}</div>` : ""}${r.compatibilityNotes ? `<div><strong>Compatibility &amp; Layering:</strong> ${escapeAttr(r.compatibilityNotes)}</div>` : ""}</div>` : ""}${scentMarkup}${concernMarkup}<div class="pt-1 flex justify-end">${isOwned ? "" : `<button type="button" onclick="addRecToStash(${idx})" class="text-xs font-semibold px-3 py-1 rounded-lg bg-[#FAF6F0] border border-[#DCD4C8]">+ Add to Stash</button>`}</div></div>`;
  }).join("");
  }
 
@@ -3333,10 +3645,11 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  renderAllProfileChips();
  setBuilderStep(state.currentStep || 1);
  renderEnergyButton();
- renderHairModeChips();
+ renderHairModeChips(); const hs = document.getElementById("hairStateSelect"); if (hs && state.currentHairState) hs.value = state.currentHairState;
  renderProfileSummary();
  renderTriggers();
- renderStash();
+ const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
+      renderStash();
  updateManualCategoryOptions();
  if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  updateBudgetSetting(state.shoppingPrefs.maxPrice || 30);
@@ -3348,7 +3661,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js?v=5.5.0").catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=6.64.0").catch(() => {});
  }
  }
 

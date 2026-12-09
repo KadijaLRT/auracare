@@ -62,3 +62,51 @@ test('product identity classifier isolates domains and never defaults unknown pr
   assert.equal(bodyLotion.verifiedRole, 'body_moisturize');
   assert.equal(bodyLotion.roleVerified, true);
 });
+
+test('lace melt spray, wig/braid care, and heat protectant maintain distinct functions', () => {
+  const fnStart = mainApp.indexOf('const PRODUCT_FUNCTION_SPECS');
+  const fnEnd = mainApp.indexOf('function createBlankState()');
+  const sandbox = { console };
+  vm.runInNewContext(mainApp.slice(fnStart, fnEnd), sandbox);
+
+  const melt = sandbox.classifyProductIdentity({ name: 'Ebin New York Lace Melt Spray' });
+  assert.equal(melt.verifiedRole, 'hair_wig_adhesive');
+
+  const braidCare = sandbox.classifyProductIdentity({ name: 'Braid & Scalp Refresh Mist' });
+  assert.equal(braidCare.verifiedRole, 'hair_wig_braid_care');
+
+  const heatProt = sandbox.classifyProductIdentity({ name: 'CHI 44 Iron Guard Thermal Heat Protectant Spray' });
+  assert.equal(heatProt.verifiedRole, 'hair_heat_protect');
+  assert.notEqual(heatProt.verifiedRole, 'hair_bond_protein');
+  assert.notEqual(heatProt.verifiedRole, 'hair_leave_in');
+});
+
+test('stockStatus excludes empty stash items from routine picks and surfaces restocks first', () => {
+  const fnStart = mainApp.indexOf('const PRODUCT_FUNCTION_SPECS');
+  const fnEnd = mainApp.indexOf('function saveState()');
+  const sandbox = { console, window: {}, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
+  vm.runInNewContext(mainApp.slice(fnStart, fnEnd), sandbox);
+
+  const normalized = sandbox.normalizeState({
+    inventory: [
+      { id: '1', name: 'Olaplex No. 3 Hair Perfector', domain: 'hair', category: 'Bond Repair', stockStatus: 'empty' },
+      { id: '2', name: 'Mizani Miracle Milk Leave-In Conditioner', domain: 'hair', category: 'Leave-In / Mist', stockStatus: 'low' },
+      { id: '3', name: 'CeraVe Hydrating Facial Cleanser', domain: 'skin', category: 'Face Cleanser', stockStatus: 'INVALID_VAL' }
+    ]
+  });
+
+  assert.equal(normalized.inventory[0].stockStatus, 'empty');
+  assert.equal(normalized.inventory[1].stockStatus, 'low');
+  assert.equal(normalized.inventory[2].stockStatus, 'in_stock');
+
+  sandbox.state = normalized;
+  const activeHair = sandbox.pickStashItemsForDomain('hair');
+  assert.equal(activeHair.length, 1);
+  assert.equal(activeHair[0].name, 'Mizani Miracle Milk Leave-In Conditioner');
+  assert.equal(sandbox.findStashItemByKeyword('hair', /olaplex/i), null);
+
+  const restockRecs = sandbox.getMissingStashRecommendations();
+  assert.equal(restockRecs[0].name, 'Olaplex No. 3 Hair Perfector');
+  assert.equal(restockRecs[0].price, 'Restock');
+  assert.equal(restockRecs[1].name, 'Mizani Miracle Milk Leave-In Conditioner');
+});
