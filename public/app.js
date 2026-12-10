@@ -892,9 +892,9 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  return `<button type="button" onclick="toggleTrigger('${encodeURIComponent(t.label)}')" class="text-[11px] px-2.5 py-1 rounded-full border font-semibold ${active ? "bg-[#12100E] text-white border-[#12100E]" : "bg-white text-[#594E47] border-[#DCD4C8]"}">${active ? "✓ " : "+ "}${t.label}</button>`;
  }).join("");
  const chemBox = document.getElementById("hairChemistryBox"); if (chemBox) chemBox.innerHTML = BLACK_HAIR_CHEMISTRY_RULES.map(c => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0]"><div class="font-bold text-[#8E5D14]">${escapeAttr(c.title)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(c.note)}</div></div>`).join("");
- document.getElementById("stylingReferenceBox").innerHTML = STYLING_REFERENCE_GUIDE.map(sg => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0]"><div class="font-bold text-[#12100E]">${escapeAttr(sg.title)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(sg.note)}</div></div>`).join("");
- document.getElementById("proGuidanceBox").innerHTML = PRO_CATEGORIES.map(pc => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0] space-y-1.5"><div class="font-bold text-[#8E5D14]">${escapeAttr(pc.provider)}</div><div class="text-[#14110F] font-medium">${escapeAttr(pc.focus)}</div>${pc.prep ? `<div class="text-[11px] text-[#594E47]"><strong>Prep:</strong> ${escapeAttr(pc.prep)}</div>` : ""}${pc.escalate ? `<div class="text-[11px] text-[#8E5D14]"><strong>When to escalate:</strong> ${escapeAttr(pc.escalate)}</div>` : ""}</div>`).join("");
- document.getElementById("rootCauseCardsBox").innerHTML = TRIGGER_FACTORS.map(t => {
+ const sgBox = document.getElementById("stylingReferenceBox"); if (sgBox) sgBox.innerHTML = STYLING_REFERENCE_GUIDE.map(sg => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0]"><div class="font-bold text-[#12100E]">${escapeAttr(sg.title)}</div><div class="text-[#594E47] mt-0.5">${escapeAttr(sg.note)}</div></div>`).join("");
+ const pgBox = document.getElementById("proGuidanceBox"); if (pgBox) pgBox.innerHTML = PRO_CATEGORIES.map(pc => `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0] space-y-1.5"><div class="font-bold text-[#8E5D14]">${escapeAttr(pc.provider)}</div><div class="text-[#14110F] font-medium">${escapeAttr(pc.focus)}</div>${pc.prep ? `<div class="text-[11px] text-[#594E47]"><strong>Prep:</strong> ${escapeAttr(pc.prep)}</div>` : ""}${pc.escalate ? `<div class="text-[11px] text-[#8E5D14]"><strong>When to escalate:</strong> ${escapeAttr(pc.escalate)}</div>` : ""}</div>`).join("");
+ const rcBox = document.getElementById("rootCauseCardsBox"); if (rcBox) rcBox.innerHTML = TRIGGER_FACTORS.map(t => {
  const active = state.activeTriggers.includes(t.label);
  return `<div class="p-3 rounded-xl bg-[#FAF6F0] border border-[#E2DBD0] flex items-start justify-between gap-2"><div><div class="text-xs font-bold">${escapeAttr(t.label)} <span class="text-[10px] uppercase text-[#726862]">(${escapeAttr(t.domain)})</span></div><div class="text-xs text-[#594E47] mt-0.5">${escapeAttr(t.note)}</div></div><button type="button" onclick="toggleTrigger('${encodeURIComponent(t.label)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border shrink-0 ${active ? "bg-[#12100E] text-white" : "bg-white"}">${active ? "Active" : "Track"}</button></div>`;
  }).join("");
@@ -3351,20 +3351,20 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  }
 
  return `
- <div class="studio-card p-3 flex items-start justify-between gap-2 ${i.stockStatus === "empty" ? "border-red-300 bg-red-50/30" : i.stockStatus === "low" ? "border-amber-300 bg-amber-50/20" : ""}">
- <div class="flex-1 min-w-0">
+ <div class="studio-card p-3.5 space-y-2.5 ${i.stockStatus === "empty" ? "border-red-300 bg-red-50/30" : i.stockStatus === "low" ? "border-amber-300 bg-amber-50/20" : ""}">
+ <div class="min-w-0">
  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(i.domain)} • ${escapeAttr(i.category)}</span>
  <div class="text-xs font-bold mt-1 break-words">${escapeAttr(i.name)}${i.brand ? ` <span class="font-normal text-[#726862]">(${escapeAttr(i.brand)})</span>` : ""}</div>
  <div class="text-[10px] text-[#8E5D14] mt-0.5">${(() => { const methods = i.entryMethods || (i.entryMethod ? [i.entryMethod] : []); const hasScan = methods.includes('phone-scan'); const hasManual = methods.includes('manual'); if (hasScan && hasManual) return '📷 Scanned with phone + ✍️ Entered manually'; if (hasScan) return '📷 Scanned with phone'; if (hasManual) return '✍️ Entered manually'; return 'Saved product'; })()}</div>
  ${(() => { const cls = i.productFunction ? i : classifyProductIdentity(i); return `<div class="text-[11px] mt-1 font-medium ${cls.roleVerified ? "text-[#2F5241]" : "text-amber-800"}">${cls.roleVerified ? "✓ Function: " : "⚠ "}${escapeAttr(cls.productFunction)}</div>`; })()}
  ${i.notes ? `<div class="text-[11px] text-[#726862] mt-0.5 break-words">${escapeAttr(i.notes)}</div>` : ""}
  </div>
- <div class="flex flex-wrap justify-end items-center gap-1.5 shrink-0">
+ <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#EFECE6]">
 ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: ["In Stock", "bg-emerald-50 text-emerald-800 border-emerald-200"], low: ["Low Stock", "bg-amber-50 text-amber-800 border-amber-200"], empty: ["Empty / Restock", "bg-red-50 text-red-700 border-red-200"] }; const [lbl, clsSt] = badgeMap[st] || badgeMap.in_stock; return `<button type="button" onclick="cycleStockStatus('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border ${clsSt}" aria-label="Cycle stock status">Stock: ${lbl}</button>`; })()}
    <button type="button" onclick="scanExistingProductLabel('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#B87D24]/40 bg-white text-[#8E5D14]" aria-label="Scan label to update ${escapeAttr(i.name)}">📷 Scan</button>
  <button id="lookup-${escapeAttr(i.id)}" type="button" onclick="enrichStashItemByName('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#B87D24]/50 bg-[#F8F3EA] text-[#8E5D14] disabled:cursor-wait" aria-label="Look up product details for ${escapeAttr(i.name)}">Lookup</button>
- <button type="button" onclick="startEditProduct('${i.id}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#DCD4C8] bg-[#FAF6F0] text-[#12100E]">Edit</button>
- <button type="button" onclick="removeProduct('${i.id}')" aria-label="Delete item" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700">Delete</button>
+ <button type="button" onclick="startEditProduct('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#DCD4C8] bg-[#FAF6F0] text-[#12100E]">Edit</button>
+ <button type="button" onclick="removeProduct('${escapeAttr(i.id)}')" aria-label="Delete item" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700">Delete</button>
  </div>
  </div>
  `;
@@ -3509,6 +3509,17 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
    }
  }
 
+  function notifyUser(msg) {
+    const status = document.getElementById("scanStatusMsg");
+    if (status) {
+      status.textContent = msg;
+      status.classList.remove("hidden", "text-red-700");
+      status.classList.add("text-[#8E5D14]");
+    } else if (typeof alert === "function") {
+      alert(msg);
+    }
+  }
+
  function addRecToStash(idx) {
   const dedupedList = (() => { const seen = new Set(); return (state.shopRecommendations || []).filter(item => { const k = String(item && item.name || "").trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }); })(); const item = dedupedList[idx] || (state.shopRecommendations || [])[idx];
  if (!item) return;
@@ -3534,10 +3545,10 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
  }
  if (typeof clientApiCache !== 'undefined') clientApiCache.clear();
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
- alert(`Restocked "${item.name}" back to In Stock in your stash!`);
+ notifyUser(`✓ Restocked "${item.name}" back to In Stock in your stash.`);
  return;
  }
- alert(`"${item.name}" is already in your stash.`);
+ notifyUser(`"${item.name}" is already in your stash.`);
  return;
  }
  state.inventory.unshift({
@@ -3561,7 +3572,7 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
    renderShopResults(state.shopRecommendations);
  }
  if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
- alert(`Added "${item.name}" to your stash.`);
+ notifyUser(`✓ Added "${item.name}" to your stash.`);
  }
 
  function getSelectedConcernsForDomain(domain) {
@@ -3657,13 +3668,14 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
  updateBudgetSetting(state.shoppingPrefs.maxPrice || 30);
  renderStoreChips();
  renderShopResults(state.shopRecommendations || []);
- if (state.lastCheckIn && state.lastCheckIn.note && !document.getElementById("checkinInput").value) {
- document.getElementById("checkinInput").value = state.lastCheckIn.note;
+ const ciInitEl = document.getElementById("checkinInput");
+ if (ciInitEl && state.lastCheckIn && state.lastCheckIn.note && !ciInitEl.value) {
+ ciInitEl.value = state.lastCheckIn.note;
  }
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js?v=6.68.0").catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=6.70.0").catch(() => {});
  }
  }
 
