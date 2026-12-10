@@ -93,7 +93,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
     const PRODUCT_FUNCTION_SPECS = [
       // HAIR FUNCTIONS
-      { role: "hair_chelating_cleanse", domain: "hair", category: "Clarifying / Chelating Shampoo", label: "Chelating / Clarifying Scalp Cleanser", fnSummary: "Removes hard-water minerals (calcium/magnesium) and heavy styling buildup to reset hair/scalp pH.", regex: /\b(chelating|clarifying|detox shampoo|build[- ]?up|hard water|apple cider|malibu c)\b/i, exclude: /conditioner(?!.*shampoo)|leave[- ]?in|oil|gel|mousse/i },
+      { role: "hair_chelating_cleanse", domain: "hair", category: "Clarifying / Chelating Shampoo", label: "Chelating / Clarifying Scalp Cleanser", fnSummary: "Removes hard-water minerals (calcium/magnesium) and heavy styling buildup to reset hair/scalp pH.", regex: /\b(chelating|clarifying|detox shampoo|hard water|apple cider|malibu c)\b/i, exclude: /\b(no|zero|without|free of)\s+(residue\s+(or\s+)?)?build[- ]?up\b|conditioner(?!.*shampoo)|leave[- ]?in|oil|gel|mousse/i },
       { role: "hair_cleanse", domain: "hair", category: "Shampoo", label: "Gentle Scalp & Hair Cleanser (Shampoo)", fnSummary: "Cleanses scalp sebum and debris without stripping moisture from textured or chemically treated strands.", regex: /\b(shampoo|co[- ]?wash|cleansing cream|scalp wash|micellar scalp)\b/i, exclude: /conditioner(?!.*shampoo)|leave[- ]?in|oil|gel|mousse|dye|relaxer/i },
       { role: "hair_bond_protein", domain: "hair", category: "Bond Repair", label: "Disulfide Bond Builder / Protein Strengthener", fnSummary: "Rebuilds weakened disulfide/hydrogen bonds and reinforces fragile cuticles along relaxed, colored, or high-manipulation zones.", regex: /\b(bond|olaplex|k18|aphogee|protein|keratin|restructurizer|amino|strengthening treatment|epres)\b/i, exclude: /shampoo|conditioner|dye|relaxer|gel|edge/i },
       { role: "hair_deep_condition", domain: "hair", category: "Deep Conditioner", label: "Deep Conditioning & Slip Masque", fnSummary: "Penetrates the hair shaft with humectants and fatty alcohols to restore elasticity, softness, and detangling slip.", regex: /\b(deep condition|masque|hair mask|intensive moisture|steam mask|treatment mask)\b/i, exclude: /shampoo|leave[- ]?in|gel|edge|dye|relaxer/i },
@@ -129,7 +129,20 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
       const rawCat = String(item.category || "").trim();
       const corpus = `${rawCat} ${item.brand || ""} ${item.name || ""} ${item.fullIngredients || ""} ${item.notes || ""}`.trim();
 
+      const nameOnlyText = `${item.name || ""} ${item.brand || ""}`.trim();
       const nameOrIngText = `${item.name || ""} ${item.brand || ""} ${item.fullIngredients || ""} ${item.notes || ""}`.trim();
+      if (/\b(lace melt|melt spray|wig glue|lace glue|wig bond|bonding glue)\b/i.test(nameOnlyText) && !/shampoo|conditioner|dye|relaxer/i.test(nameOnlyText)) {
+        const meltSpec = PRODUCT_FUNCTION_SPECS.find(s => s.role === "hair_wig_adhesive");
+        if (meltSpec) {
+          return {
+            domain: meltSpec.domain,
+            category: meltSpec.category,
+            verifiedRole: meltSpec.role,
+            productFunction: `${meltSpec.label}: ${meltSpec.fnSummary}`,
+            roleVerified: true
+          };
+        }
+      }
       const byTextFirst = PRODUCT_FUNCTION_SPECS.find(s => {
         if (["hair", "skin", "body"].includes(rawDomain) && s.domain !== rawDomain) return false;
         if (s.exclude && s.exclude.test(nameOrIngText)) return false;
@@ -254,7 +267,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  profile: mergedProfile,
  shoppingPrefs: mergedShop,
  activeTriggers: Array.isArray(raw.activeTriggers) ? raw.activeTriggers : [],
- inventory: Array.isArray(raw.inventory) ? raw.inventory.map(item => { const cls = classifyProductIdentity(item); const stRaw = String(item?.stockStatus || "in_stock").toLowerCase(); const stockStatus = ["in_stock", "low", "empty"].includes(stRaw) ? stRaw : "in_stock"; return { ...item, stockStatus, domain: cls.domain, category: cls.category, verifiedRole: cls.verifiedRole, productFunction: cls.productFunction, roleVerified: cls.roleVerified, entryMethods: Array.isArray(item.entryMethods) ? item.entryMethods : (item.entryMethod ? [item.entryMethod] : []) }; }) : [],
+ inventory: Array.isArray(raw.inventory) ? raw.inventory.map(item => { const cls = classifyProductIdentity(item); const hasExplicitCat = Boolean(item?.category && !/^(other|unclassified \/ needs review)$/i.test(String(item.category).trim())); const hasExplicitDom = Boolean(["hair", "skin", "body"].includes(String(item?.domain || "").trim())); const stRaw = String(item?.stockStatus || "in_stock").toLowerCase(); const stockStatus = ["in_stock", "low", "empty"].includes(stRaw) ? stRaw : "in_stock"; return { ...item, stockStatus, domain: hasExplicitDom ? item.domain : cls.domain, category: hasExplicitCat ? item.category : cls.category, verifiedRole: cls.verifiedRole, productFunction: cls.productFunction, roleVerified: cls.roleVerified, entryMethods: Array.isArray(item.entryMethods) ? item.entryMethods : (item.entryMethod ? [item.entryMethod] : []) }; }) : [],
  weather: { ...base.weather, ...(raw.weather && typeof raw.weather === "object" ? raw.weather : {}) },
  shopRecommendations: Array.isArray(raw.shopRecommendations) ? raw.shopRecommendations : []
  };
@@ -3223,26 +3236,33 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  const nextEditCat = catEl ? catEl.value : state.inventory[idx].category || "Other";
  const nextEditBrand = brandEl ? brandEl.value.trim() : (state.inventory[idx].brand || "");
  const nextEditNotes = notesEl ? notesEl.value.trim() : "";
- const editCls = classifyProductIdentity({
-   ...state.inventory[idx],
-   name: updatedName,
-   brand: nextEditBrand,
-   domain: nextEditDomain,
-   category: nextEditCat,
-   notes: nextEditNotes
- });
- state.inventory[idx] = {
- stockStatus: stockEl && ["in_stock", "low", "empty"].includes(stockEl.value) ? stockEl.value : (state.inventory[idx].stockStatus || "in_stock"),
- ...state.inventory[idx],
- name: updatedName,
- brand: nextEditBrand,
- domain: editCls.domain,
- category: editCls.category,
- verifiedRole: editCls.verifiedRole,
- productFunction: editCls.productFunction,
- roleVerified: editCls.roleVerified,
- notes: nextEditNotes
- };
+  const explicitCatSelected = Boolean(nextEditCat && !/^(other|unclassified \/ needs review)$/i.test(nextEditCat));
+  const explicitDomSelected = Boolean(["hair", "skin", "body"].includes(nextEditDomain));
+  const editCls = classifyProductIdentity({
+    ...state.inventory[idx],
+    name: updatedName,
+    brand: nextEditBrand,
+    domain: nextEditDomain,
+    category: nextEditCat,
+    notes: nextEditNotes
+  });
+  const finalDomain = explicitDomSelected ? nextEditDomain : editCls.domain;
+  const finalCategory = explicitCatSelected ? nextEditCat : editCls.category;
+  const finalStockStatus = stockEl && ["in_stock", "low", "empty"].includes(stockEl.value)
+    ? stockEl.value
+    : (state.inventory[idx].stockStatus || "in_stock");
+  state.inventory[idx] = {
+    ...state.inventory[idx],
+    name: updatedName,
+    brand: nextEditBrand,
+    domain: finalDomain,
+    category: finalCategory,
+    verifiedRole: editCls.verifiedRole,
+    productFunction: editCls.productFunction,
+    roleVerified: editCls.roleVerified,
+    stockStatus: finalStockStatus,
+    notes: nextEditNotes
+  };
  editingStashId = null;
  saveState();
  const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
@@ -3359,12 +3379,12 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  ${(() => { const cls = i.productFunction ? i : classifyProductIdentity(i); return `<div class="text-[11px] mt-1 font-medium ${cls.roleVerified ? "text-[#2F5241]" : "text-amber-800"}">${cls.roleVerified ? "✓ Function: " : "⚠ "}${escapeAttr(cls.productFunction)}</div>`; })()}
  ${i.notes ? `<div class="text-[11px] text-[#726862] mt-0.5 break-words">${escapeAttr(i.notes)}</div>` : ""}
  </div>
- <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#EFECE6]">
-${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: ["In Stock", "bg-emerald-50 text-emerald-800 border-emerald-200"], low: ["Low Stock", "bg-amber-50 text-amber-800 border-amber-200"], empty: ["Empty / Restock", "bg-red-50 text-red-700 border-red-200"] }; const [lbl, clsSt] = badgeMap[st] || badgeMap.in_stock; return `<button type="button" onclick="cycleStockStatus('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border ${clsSt}" aria-label="Cycle stock status">Stock: ${lbl}</button>`; })()}
-   <button type="button" onclick="scanExistingProductLabel('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#B87D24]/40 bg-white text-[#8E5D14]" aria-label="Scan label to update ${escapeAttr(i.name)}">📷 Scan</button>
- <button id="lookup-${escapeAttr(i.id)}" type="button" onclick="enrichStashItemByName('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#B87D24]/50 bg-[#F8F3EA] text-[#8E5D14] disabled:cursor-wait" aria-label="Look up product details for ${escapeAttr(i.name)}">Lookup</button>
- <button type="button" onclick="startEditProduct('${escapeAttr(i.id)}')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#DCD4C8] bg-[#FAF6F0] text-[#12100E]">Edit</button>
- <button type="button" onclick="removeProduct('${escapeAttr(i.id)}')" aria-label="Delete item" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700">Delete</button>
+ <div class="flex flex-wrap items-center gap-1 pt-2 border-t border-[#EFECE6]">
+${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: ["In Stock", "bg-emerald-50 text-emerald-800 border-emerald-200"], low: ["Low Stock", "bg-amber-50 text-amber-800 border-amber-200"], empty: ["Empty / Restock", "bg-red-50 text-red-700 border-red-200"] }; const [lbl, clsSt] = badgeMap[st] || badgeMap.in_stock; return `<button type="button" onclick="cycleStockStatus('${escapeAttr(i.id)}')" class="text-[10px] sm:text-[11px] font-semibold px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg border ${clsSt}" aria-label="Cycle stock status">Stock: ${lbl}</button>`; })()}
+   <button type="button" onclick="scanExistingProductLabel('${escapeAttr(i.id)}')" class="text-[10px] sm:text-[11px] font-semibold px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg border border-[#B87D24]/40 bg-white text-[#8E5D14]" aria-label="Scan label to update ${escapeAttr(i.name)}">📷 Scan</button>
+ <button id="lookup-${escapeAttr(i.id)}" type="button" onclick="enrichStashItemByName('${escapeAttr(i.id)}')" class="text-[10px] sm:text-[11px] font-semibold px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg border border-[#B87D24]/50 bg-[#F8F3EA] text-[#8E5D14] disabled:cursor-wait" aria-label="Look up product details for ${escapeAttr(i.name)}">Lookup</button>
+ <button type="button" onclick="startEditProduct('${escapeAttr(i.id)}')" class="text-[10px] sm:text-[11px] font-semibold px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg border border-[#DCD4C8] bg-[#FAF6F0] text-[#12100E]">Edit</button>
+ <button type="button" onclick="removeProduct('${escapeAttr(i.id)}')" aria-label="Delete item" class="text-[10px] sm:text-[11px] font-semibold px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700">Delete</button>
  </div>
  </div>
  `;
@@ -3682,7 +3702,7 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js?v=6.72.0", { updateViaCache: "none" }).catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=6.74.0", { updateViaCache: "none" }).catch(() => {});
  }
  }
 
