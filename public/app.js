@@ -401,6 +401,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
  function switchTab(tab) {
  try { persistTextFields(); } catch (_) {}
+ if (tab === "checkin" && typeof populateCheckinDropdowns === "function") populateCheckinDropdowns();
  if (tab === "routines") {
    const resBox = document.getElementById("aiResultContainer");
    if (resBox && !resBox.innerHTML.trim()) {
@@ -588,10 +589,17 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
  persistTextFields();
  state.currentStep = step;
  saveState();
+ const stepLabels = { 1: "1. Basics", 2: "2. Hair", 3: "3. Face", 4: "4. Body", 5: "5. Shop" };
  for (let i = 1; i <= 5; i++) {
- document.getElementById(`step-${i}`).classList.toggle("hidden", i !== step);
+ const stepPane = document.getElementById(`step-${i}`);
+ if (stepPane) stepPane.classList.toggle("hidden", i !== step);
  const pill = document.getElementById(`stp-${i}`);
- pill.className = i === step ? "py-1.5 rounded-lg bg-[#12100E] text-white" : "py-1.5 rounded-lg bg-white border border-[#DCD4C8]";
+ if (pill) {
+ if (stepLabels[i]) pill.textContent = stepLabels[i];
+ pill.className = i === step
+ ? "py-1.5 px-1 rounded-lg bg-[#D49B38] text-[#12100E] font-bold text-center truncate"
+ : "py-1.5 px-1 rounded-lg bg-[#241F1B] border border-[#3A332D] text-[#E6DDD2] font-semibold text-center truncate";
+ }
  }
  document.getElementById("stepNumLabel").textContent = step; const bss = document.getElementById("builderStepSelect"); if (bss) bss.value = String(step);
  document.getElementById("builderProgressBar").style.width = `${step * 20}%`;
@@ -878,7 +886,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
  function renderTriggers() {
   const clrBtn = document.getElementById("clearTriggersBtn"); const cntEl = document.getElementById("activeTriggerCount"); const activeLen = Array.isArray(state.activeTriggers) ? state.activeTriggers.length : 0; if (cntEl) cntEl.textContent = String(activeLen); if (clrBtn) clrBtn.classList.toggle("hidden", activeLen === 0);
-  const box = document.getElementById("triggersBox");
+  const box = document.getElementById("triggerChipsBox");
   if (box) box.innerHTML = TRIGGER_FACTORS.map(t => {
  const active = state.activeTriggers.includes(t.label);
  return `<button type="button" onclick="toggleTrigger('${encodeURIComponent(t.label)}')" class="text-[11px] px-2.5 py-1 rounded-full border font-semibold ${active ? "bg-[#12100E] text-white border-[#12100E]" : "bg-white text-[#594E47] border-[#DCD4C8]"}">${active ? "✓ " : "+ "}${t.label}</button>`;
@@ -3344,7 +3352,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
 
  return `
  <div class="studio-card p-3 flex items-start justify-between gap-2 ${i.stockStatus === "empty" ? "border-red-300 bg-red-50/30" : i.stockStatus === "low" ? "border-amber-300 bg-amber-50/20" : ""}">
- <div class="min-w-0">
+ <div class="flex-1 min-w-0">
  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(i.domain)} • ${escapeAttr(i.category)}</span>
  <div class="text-xs font-bold mt-1 break-words">${escapeAttr(i.name)}${i.brand ? ` <span class="font-normal text-[#726862]">(${escapeAttr(i.brand)})</span>` : ""}</div>
  <div class="text-[10px] text-[#8E5D14] mt-0.5">${(() => { const methods = i.entryMethods || (i.entryMethod ? [i.entryMethod] : []); const hasScan = methods.includes('phone-scan'); const hasManual = methods.includes('manual'); if (hasScan && hasManual) return '📷 Scanned with phone + ✍️ Entered manually'; if (hasScan) return '📷 Scanned with phone'; if (hasManual) return '✍️ Entered manually'; return 'Saved product'; })()}</div>
@@ -3635,6 +3643,7 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
 
  function init() {
  syncInputsFromState();
+ populateCheckinDropdowns();
  renderAllProfileChips();
  setBuilderStep(state.currentStep || 1);
  renderEnergyButton();
@@ -3654,7 +3663,7 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js?v=6.65.0").catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=6.68.0").catch(() => {});
  }
  }
 
