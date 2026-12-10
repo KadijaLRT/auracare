@@ -2782,7 +2782,7 @@ const ALL_STORES = ["Walmart", "Target", "Ulta Beauty", "CVS", "Walgreens", "Sal
        });
        saveState(); const sfs = document.getElementById("stashFilterSelect"); if (sfs) sfs.value = currentStashFilter;
       renderStash();
-       if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash(); if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
+       if (typeof clientApiCache !== 'undefined') clientApiCache.clear(); void refreshScentProfileFromStash();
        finish(`✓ Matched “${queryName}” (${nextCategory}).`);
        return;
      }
@@ -3520,8 +3520,15 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
     }
   }
 
- function addRecToStash(idx) {
-  const dedupedList = (() => { const seen = new Set(); return (state.shopRecommendations || []).filter(item => { const k = String(item && item.name || "").trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }); })(); const item = dedupedList[idx] || (state.shopRecommendations || [])[idx];
+ function addRecToStash(idxOrName) {
+  const dedupedList = (() => { const seen = new Set(); return (state.shopRecommendations || []).filter(item => { const k = String(item && item.name || "").trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; }); })();
+  let decodedName = "";
+  if (typeof idxOrName === "string" && isNaN(Number(idxOrName))) {
+    try { decodedName = decodeURIComponent(idxOrName).trim().toLowerCase(); } catch (_) { decodedName = idxOrName.trim().toLowerCase(); }
+  }
+  const item = decodedName
+    ? (dedupedList.find(x => String(x && x.name || "").trim().toLowerCase() === decodedName) || (state.shopRecommendations || []).find(x => String(x && x.name || "").trim().toLowerCase() === decodedName))
+    : (dedupedList[idxOrName] || (state.shopRecommendations || [])[idxOrName]);
  if (!item) return;
  if (!Array.isArray(state.inventory)) state.inventory = [];
  const existingIdx = state.inventory.findIndex(
@@ -3616,7 +3623,7 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
    const scentMarkup = /perfume|scent|fragrance|cologne|body mist/i.test(String(r.category || "") + " " + String(r.domain || "")) ? `<div class="text-[11px] text-[#594E47]">${r.scentFamily ? `<strong>Family:</strong> ${escapeAttr(r.scentFamily)} · ` : ""}${r.notes ? `<strong>Notes:</strong> ${escapeAttr(Array.isArray(r.notes) ? r.notes.join(", ") : r.notes)} · ` : ""}${r.concentration ? `<strong>Type:</strong> ${escapeAttr(r.concentration)} · ` : ""}${r.wearProfile ? `<strong>Best for:</strong> ${escapeAttr(r.wearProfile)}` : ""}</div>` : "";
    const concernMarkup = concerns.length
      ? `<div class="rounded-lg bg-[#FAF6F0] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8E5D14]">Your selected ${escapeAttr(r.domain)} concerns</div><div class="text-[11px] text-[#594E47] mt-1">${concerns.map(escapeAttr).join(" · ")}</div><p class="text-[10px] text-[#726862] mt-1">This shows the concerns considered for this category; the product rationale above explains its intended role.</p></div>` : "";
-   return `<div class="studio-card p-3.5 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(r.domain)} • ${escapeAttr(r.category)}</span><h4 class="text-sm font-bold mt-1">${escapeAttr(r.name)}</h4><div class="text-[11px] font-semibold text-[#12100E]">Store: ${escapeAttr(r.bestStore || r.store || "Any")} ${(r.alsoAt) ? `• Also: ${escapeAttr(r.alsoAt)}` : ""}</div></div><div class="text-sm font-extrabold text-[#2E6F40] shrink-0">${escapeAttr(r.price || r.estimatedPrice || "")}</div></div>${r.setName ? `<div class="text-[11px] font-bold text-[#8E5D14]">Complete set: ${escapeAttr(r.setName)} · ${Number(r.setItemCount || 0)} missing item(s) · $${Number(r.setTotal || 0).toFixed(2)} set completion estimate</div>` : ""}${isOwned ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">✓ In Stash</span>` : ""}<div class="rounded-lg border border-[#E2DBD0] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8E5D14]">Why this product was selected</div><p class="text-xs text-[#594E47] mt-1">${escapeAttr(reason)}</p></div>${(r.useOrder || r.compatibilityNotes) ? `<div class="text-[11px] text-[#594E47] mt-1.5 space-y-0.5">${r.useOrder ? `<div><strong>Routine Order:</strong> ${escapeAttr(r.useOrder)}</div>` : ""}${r.compatibilityNotes ? `<div><strong>Compatibility &amp; Layering:</strong> ${escapeAttr(r.compatibilityNotes)}</div>` : ""}</div>` : ""}${scentMarkup}${concernMarkup}<div class="pt-1 flex justify-end">${isOwned ? "" : `<button type="button" onclick="addRecToStash(${idx})" class="text-xs font-semibold px-3 py-1 rounded-lg bg-[#FAF6F0] border border-[#DCD4C8]">+ Add to Stash</button>`}</div></div>`;
+   return `<div class="studio-card p-3.5 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F8F3EA] text-[#8E5D14]">${escapeAttr(r.domain)} • ${escapeAttr(r.category)}</span><h4 class="text-sm font-bold mt-1">${escapeAttr(r.name)}</h4><div class="text-[11px] font-semibold text-[#12100E]">Store: ${escapeAttr(r.bestStore || r.store || "Any")} ${(r.alsoAt) ? `• Also: ${escapeAttr(r.alsoAt)}` : ""}</div></div><div class="text-sm font-extrabold text-[#2E6F40] shrink-0">${escapeAttr(r.price || r.estimatedPrice || "")}</div></div>${r.setName ? `<div class="text-[11px] font-bold text-[#8E5D14]">Complete set: ${escapeAttr(r.setName)} · ${Number(r.setItemCount || 0)} missing item(s) · $${Number(r.setTotal || 0).toFixed(2)} set completion estimate</div>` : ""}${isOwned ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">✓ In Stash</span>` : ""}<div class="rounded-lg border border-[#E2DBD0] p-2.5 mt-2"><div class="text-[10px] font-bold uppercase tracking-wide text-[#8E5D14]">Why this product was selected</div><p class="text-xs text-[#594E47] mt-1">${escapeAttr(reason)}</p></div>${(r.useOrder || r.compatibilityNotes) ? `<div class="text-[11px] text-[#594E47] mt-1.5 space-y-0.5">${r.useOrder ? `<div><strong>Routine Order:</strong> ${escapeAttr(r.useOrder)}</div>` : ""}${r.compatibilityNotes ? `<div><strong>Compatibility &amp; Layering:</strong> ${escapeAttr(r.compatibilityNotes)}</div>` : ""}</div>` : ""}${scentMarkup}${concernMarkup}<div class="pt-1 flex justify-end">${isOwned ? "" : `<button type="button" onclick="addRecToStash('${encodeURIComponent(r.name || "")}')" class="text-xs font-semibold px-3 py-1 rounded-lg bg-[#FAF6F0] border border-[#DCD4C8]">+ Add to Stash</button>`}</div></div>`;
  }).join("");
  }
 
@@ -3675,7 +3682,7 @@ ${(() => { const st = i.stockStatus || "in_stock"; const badgeMap = { in_stock: 
  if (state.lastAIRoutine) renderAIRoutine(state.lastAIRoutine);
  fetchLocalClimate();
  if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("/sw.js?v=6.70.0").catch(() => {});
+ navigator.serviceWorker.register("/sw.js?v=6.72.0", { updateViaCache: "none" }).catch(() => {});
  }
  }
 

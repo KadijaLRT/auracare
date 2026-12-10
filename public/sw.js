@@ -1,5 +1,5 @@
-const CACHE_NAME = 'auracare-studio-v6-70-0';
-const ASSETS = ['/', '/index.html', '/app.js?v=6.70.0', '/manifest.json?v=6.70.0', '/icon.svg'];
+const CACHE_NAME = 'auracare-studio-v6-72-0';
+const ASSETS = ['/', '/index.html', '/app.js?v=6.72.0', '/manifest.json?v=6.72.0', '/icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -29,6 +29,19 @@ self.addEventListener('fetch', (e) => {
           return res;
         })
         .catch(() => caches.match(e.request) || caches.match('/index.html'))
+    );
+    return;
+  }
+  const isScriptOrManifest = /\/(app\.js|manifest\.json|sw\.js)(\?|$)/.test(e.request.url);
+  if (isScriptOrManifest) {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match(e.request))
     );
     return;
   }
